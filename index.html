@@ -74,6 +74,8 @@ function home(){
 function lineEditor(id,list,priceKey){return `<div id="${id}"></div><button class="btn s" onclick="addLine('${id}','${priceKey}')">+ صنف</button>`}
 function editPool(){modal(`<h3>رصيد الجلد (بالمتر)</h3>${['1','2','3'].map(t=>`<label>${TN[t]}: دلوقتي ${qs(pool(t))} م. اكتب الرصيد الصح</label><input id="pl_${t}" type="number" step="any" inputmode="decimal" value="${pool(t)}">`).join('')}<div class="muted">اللفة = ${ROLL} م. مثلا ٢ لفة = ${2*ROLL}</div><button class="btn" onclick="savePool()">حفظ</button><button class="btn s" onclick="modal()">إلغاء</button>`)}
 function savePool(){D.po=D.po||{};['1','2','3'].forEach(t=>{const want=n($('#pl_'+t).value);D.po[t]=n(D.po[t])+qf(want-pool(t))});save();modal();render()}
+function cname(l){return ((find('products',l.pid)||{}).name)||''}
+function cqty(l){const p=find('products',l.pid)||{};return l.lab?l.lab:(U(p)==='متر'?'—':qs(l.qty)+' '+U(p))}
 function lname(l){const p=find('products',l.pid)||{};return (p.name||'')+(l.t?' - '+TN[l.t]:'')+(l.lab?' ('+l.lab+')':'')}
 function addLine(id,pk,pid='',qty='',price=''){
  const d=document.createElement('div');d.className='card';d.dataset.line=1;d.dataset.lab='';
@@ -107,12 +109,12 @@ function saveSale(){const lines=readLines('sl');if(!lines.length)return alert('�
  const pv=$('#sp').value;s.paid=pv===''?stotal(s):n(pv);D.sales.push(s);save();modal();render();showInv(s.id)}
 function showInv(id){const s=find('sales',id),c=find('customers',s.cid)||{};
  modal(`<div style="text-align:center"><h2 style="margin:4px">Juan Store — جوان ستور</h2></div><div class="row"><b>فاتورة #${s.no}</b><span>${s.date}</span></div><div>العميل: ${esc(c.name)} ${esc(c.phone)}</div>
- <table><tr><th>الصنف</th><th>كمية</th><th>إجمالي</th></tr>${s.lines.map(l=>{const p=find('products',l.pid)||{};return `<tr><td>${esc(lname(l))}</td><td>${qs(l.qty)} ${esc(U(p))}</td><td>${money(la(l))}</td></tr>`}).join('')}</table>
+ <table><tr><th>الصنف</th><th>كمية</th><th>إجمالي</th></tr>${s.lines.map(l=>{const p=find('products',l.pid)||{};return `<tr><td>${esc(cname(l))}</td><td>${esc(cqty(l))}</td><td>${money(la(l))}</td></tr>`}).join('')}</table>
  <h3>الإجمالي: ${money(stotal(s))}</h3><div>المدفوع: ${money(s.paid)} — المتبقي: ${money(stotal(s)-n(s.paid))}</div>
  <div class="noprint"><button class="btn" onclick="shareInv('${s.id}')">إرسال واتساب</button><button class="btn s" onclick="print()">طباعة / PDF</button>
  <button class="btn s" onclick="payMore('${s.id}')">تسجيل دفعة</button><button class="btn r" onclick="delSale('${s.id}')">حذف الفاتورة</button><button class="btn s" onclick="modal()">إغلاق</button></div>`)}
 function shareInv(id){const s=find('sales',id),c=find('customers',s.cid)||{};
- const t=`Juan Store\nفاتورة #${s.no} - ${s.date}\n`+s.lines.map(l=>`${lname(l)} × ${qs(l.qty)} ${U(find('products',l.pid))} = ${money(la(l))}`).join('\n')+`\nالإجمالي: ${money(stotal(s))}\nالمدفوع: ${money(s.paid)}\nالمتبقي: ${money(stotal(s)-n(s.paid))}`;
+ const t=`Juan Store\nفاتورة #${s.no} - ${s.date}\n`+s.lines.map(l=>`${cname(l)}${cqty(l)==='—'?'':' - '+cqty(l)} = ${money(la(l))}`).join('\n')+`\nالإجمالي: ${money(stotal(s))}\nالمدفوع: ${money(s.paid)}\nالمتبقي: ${money(stotal(s)-n(s.paid))}`;
  const ph=(c.phone||'').replace(/\D/g,'');open('https://wa.me/'+ph+'?text='+encodeURIComponent(t))}
 function payMore(id){const s=find('sales',id);const v=prompt('المبلغ المدفوع دلوقتي');if(v===null)return;s.paid=n(s.paid)+n(v);save();showInv(id);render()}
 function delSale(id){if(!confirm('تحذف الفاتورة؟ المخزون هيرجع.'))return;D.sales=D.sales.filter(s=>s.id!==id);save();modal();render()}
@@ -169,7 +171,7 @@ function delCust(id){if(D.sales.some(s=>s.cid===id))return alert('العميل �
 function more(){return `<div class="card"><b>نسخة احتياطية</b><p class="muted">البيانات محفوظة على الموبايل ده بس. خد نسخة كل فترة.</p><button class="btn" onclick="backup()">حفظ نسخة احتياطية</button>
  <label class="btn s" style="display:block;text-align:center">استرجاع نسخة<input type="file" accept=".json" style="display:none" onchange="restore(this)"></label></div>
  <div class="card"><b>ديون الموردين</b>${D.suppliers.map(s=>`<div class="row"><span>${esc(s.name)}</span><span>${money(owedS(s))}</span></div>`).join('')||'<div class="muted">مفيش موردين</div>'}</div>
- <div class="card"><div class="muted">إصدار ١٢</div><b>جرد الأصناف (CSV)</b><button class="btn s" onclick="csv()">تصدير</button></div>`}
+ <div class="card"><div class="muted">إصدار ١٣</div><b>جرد الأصناف (CSV)</b><button class="btn s" onclick="csv()">تصدير</button></div>`}
 function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='juanstore-backup-'+today()+'.json';a.click()}
 function restore(i){const f=i.files[0];if(!f)return;f.text().then(t=>{try{const o=JSON.parse(t);if(!o.products)throw 0;if(!confirm('ده هيمسح البيانات الحالية. كمل؟'))return;D=o;save();render()}catch(e){alert('الملف غلط')}})}
 function csv(){const r=[['code','name','unit','brand','car','cost','price','stock','واحد منفاخ','اتنين منفاخ']].concat(D.products.map(p=>[p.code,p.name,U(p),p.brand,p.car,p.cost,p.price,stock(p),p.bt==='1'?stock(p,'1'):'',p.bt==='1'?stock(p,'2'):'']));
