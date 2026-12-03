@@ -36,7 +36,9 @@ const n=v=>Number(v)||0;const money=v=>n(v).toLocaleString('ar-EG',{maximumFract
 const today=()=>new Date().toISOString().slice(0,10);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const find=(a,id)=>D[a].find(x=>x.id===id);
-function stock(p){let b=n(p.open);D.purchases.forEach(x=>x.lines.forEach(l=>{if(l.pid===p.id)b+=n(l.qty)}));D.sales.forEach(x=>x.lines.forEach(l=>{if(l.pid===p.id)b-=n(l.qty)}));return b}
+const U=p=>(p&&p.unit)||'قطعة';const qf=v=>+(+v).toFixed(3);const qs=v=>qf(v).toLocaleString('ar-EG',{maximumFractionDigits:3});
+function stock(p){let b=n(p.open);D.purchases.forEach(x=>x.lines.forEach(l=>{if(l.pid===p.id)b+=n(l.qty)}));D.sales.forEach(x=>x.lines.forEach(l=>{if(l.pid===p.id)b-=n(l.qty)}));return qf(b)}
+const sold=p=>qf(D.sales.reduce((a,x)=>a+x.lines.reduce((b,l)=>b+(l.pid===p.id?n(l.qty):0),0),0));
 const stotal=s=>s.lines.reduce((a,l)=>a+n(l.qty)*n(l.price),0);
 const ptotal=s=>s.lines.reduce((a,l)=>a+n(l.qty)*n(l.cost),0);
 function owed(c){return D.sales.filter(s=>s.cid===c.id).reduce((a,s)=>a+stotal(s)-n(s.paid),0)}
@@ -58,15 +60,15 @@ function home(){
  return `<div class="grid"><div class="stat"><small>مبيعات النهارده</small><div>${money(t)}</div></div><div class="stat"><small>إجمالي المبيعات</small><div>${money(sv)}</div></div>
  <div class="stat"><small>ديون العملاء</small><div>${money(sv-sp)}</div></div><div class="stat"><small>قيمة المخزون</small><div>${money(inv)}</div></div>
  <div class="stat"><small>إجمالي المشتريات</small><div>${money(pur)}</div></div><div class="stat"><small>الربح التقريبي</small><div>${money(profit)}</div></div></div>
- <h3>أصناف قربت تخلص (${low.length})</h3>${low.map(p=>`<div class="card row"><span>${esc(p.name)}</span><span class="tag ${stock(p)<=0?'d':'w'}">${stock(p)}</span></div>`).join('')||'<div class="muted card">مفيش</div>'}`}
+ <h3>أصناف قربت تخلص (${low.length})</h3>${low.map(p=>`<div class="card row"><span>${esc(p.name)}</span><span class="tag ${stock(p)<=0?'d':'w'}">${qs(stock(p))} ${U(p)}</span></div>`).join('')||'<div class="muted card">مفيش</div>'}`}
 function lineEditor(id,list,priceKey){return `<div id="${id}"></div><button class="btn s" onclick="addLine('${id}','${priceKey}')">+ صنف</button>`}
 function addLine(id,pk,pid='',qty=1,price=''){
  const d=document.createElement('div');d.className='card';d.dataset.line=1;
- d.innerHTML=`<select onchange="pick(this,'${pk}')"><option value="">اختار الصنف</option>${D.products.map(p=>`<option value="${p.id}" ${p.id===pid?'selected':''}>${esc(p.code?p.code+' - ':'')}${esc(p.name)} (${stock(p)})</option>`).join('')}</select>
- <div class="grid"><div><label>الكمية</label><input type="number" inputmode="decimal" value="${qty}" class="lq"></div><div><label>السعر</label><input type="number" inputmode="decimal" value="${price}" class="lp"></div></div>
+ d.innerHTML=`<select onchange="pick(this,'${pk}')"><option value="">اختار الصنف</option>${D.products.map(p=>`<option value="${p.id}" ${p.id===pid?'selected':''}>${esc(p.code?p.code+' - ':'')}${esc(p.name)} (${qs(stock(p))} ${U(p)})</option>`).join('')}</select>
+ <div class="grid"><div><label>الكمية <b class="lu">${esc(U(find('products',pid)))}</b></label><input type="number" step="any" inputmode="decimal" value="${qty}" class="lq"></div><div><label>السعر للوحدة</label><input type="number" step="any" inputmode="decimal" value="${price}" class="lp"></div></div>
  <button class="btn sm r" onclick="this.parentNode.remove()">حذف</button>`;
  $('#'+id).appendChild(d)}
-function pick(sel,pk){const p=find('products',sel.value);if(p)sel.parentNode.querySelector('.lp').value=p[pk]}
+function pick(sel,pk){const p=find('products',sel.value);if(p)sel.parentNode.querySelector('.lp').value=p[pk];sel.parentNode.querySelector('.lu').textContent=U(p)}
 function readLines(id){return [...document.querySelectorAll('#'+id+' [data-line]')].map(d=>({pid:d.querySelector('select').value,qty:n(d.querySelector('.lq').value),price:n(d.querySelector('.lp').value),cost:n(d.querySelector('.lp').value)})).filter(l=>l.pid&&l.qty>0)}
 function sales(){
  return `<button class="btn" onclick="newSale()">+ فاتورة بيع جديدة</button>${search('دور برقم الفاتورة أو اسم العميل')}`+
@@ -77,17 +79,17 @@ function newSale(){
  ${lineEditor('sl','',  'price')}<label>المدفوع</label><input id="sp" type="number" inputmode="decimal" placeholder="اتساب فاضي = مدفوع كله">
  <button class="btn" onclick="saveSale()">حفظ الفاتورة</button><button class="btn s" onclick="modal()">إلغاء</button>`);addLine('sl','price')}
 function saveSale(){const lines=readLines('sl');if(!lines.length)return alert('ضيف صنف');
- for(const l of lines){const p=find('products',l.pid);if(stock(p)<l.qty&&!confirm('الكمية أكتر من المخزون ('+stock(p)+') للصنف '+p.name+'. كمل؟'))return}
+ for(const l of lines){const p=find('products',l.pid);if(stock(p)<l.qty&&!confirm('الكمية أكتر من المخزون ('+stock(p)+') للصنف '+p.name+' ('+U(p)+'). كمل؟'))return}
  const s={id:uid('S'),no:D.sales.length+1,date:today(),cid:$('#sc').value,lines:lines.map(l=>({pid:l.pid,qty:l.qty,price:l.price}))};
  const pv=$('#sp').value;s.paid=pv===''?stotal(s):n(pv);D.sales.push(s);save();modal();render();showInv(s.id)}
 function showInv(id){const s=find('sales',id),c=find('customers',s.cid)||{};
  modal(`<div style="text-align:center"><h2 style="margin:4px">Juan Store — جوان ستور</h2></div><div class="row"><b>فاتورة #${s.no}</b><span>${s.date}</span></div><div>العميل: ${esc(c.name)} ${esc(c.phone)}</div>
- <table><tr><th>الصنف</th><th>كمية</th><th>سعر</th><th>إجمالي</th></tr>${s.lines.map(l=>{const p=find('products',l.pid)||{};return `<tr><td>${esc(p.name)}</td><td>${l.qty}</td><td>${money(l.price)}</td><td>${money(l.qty*l.price)}</td></tr>`}).join('')}</table>
+ <table><tr><th>الصنف</th><th>كمية</th><th>سعر</th><th>إجمالي</th></tr>${s.lines.map(l=>{const p=find('products',l.pid)||{};return `<tr><td>${esc(p.name)}</td><td>${qs(l.qty)} ${esc(U(p))}</td><td>${money(l.price)}</td><td>${money(l.qty*l.price)}</td></tr>`}).join('')}</table>
  <h3>الإجمالي: ${money(stotal(s))}</h3><div>المدفوع: ${money(s.paid)} — المتبقي: ${money(stotal(s)-n(s.paid))}</div>
  <div class="noprint"><button class="btn" onclick="shareInv('${s.id}')">إرسال واتساب</button><button class="btn s" onclick="print()">طباعة / PDF</button>
  <button class="btn s" onclick="payMore('${s.id}')">تسجيل دفعة</button><button class="btn r" onclick="delSale('${s.id}')">حذف الفاتورة</button><button class="btn s" onclick="modal()">إغلاق</button></div>`)}
 function shareInv(id){const s=find('sales',id),c=find('customers',s.cid)||{};
- const t=`Juan Store\nفاتورة #${s.no} - ${s.date}\n`+s.lines.map(l=>`${(find('products',l.pid)||{}).name} × ${l.qty} = ${money(l.qty*l.price)}`).join('\n')+`\nالإجمالي: ${money(stotal(s))}\nالمدفوع: ${money(s.paid)}\nالمتبقي: ${money(stotal(s)-n(s.paid))}`;
+ const t=`Juan Store\nفاتورة #${s.no} - ${s.date}\n`+s.lines.map(l=>`${(find('products',l.pid)||{}).name} × ${qs(l.qty)} ${U(find('products',l.pid))} = ${money(l.qty*l.price)}`).join('\n')+`\nالإجمالي: ${money(stotal(s))}\nالمدفوع: ${money(s.paid)}\nالمتبقي: ${money(stotal(s)-n(s.paid))}`;
  const ph=(c.phone||'').replace(/\D/g,'');open('https://wa.me/'+ph+'?text='+encodeURIComponent(t))}
 function payMore(id){const s=find('sales',id);const v=prompt('المبلغ المدفوع دلوقتي');if(v===null)return;s.paid=n(s.paid)+n(v);save();showInv(id);render()}
 function delSale(id){if(!confirm('تحذف الفاتورة؟ المخزون هيرجع.'))return;D.sales=D.sales.filter(s=>s.id!==id);save();modal();render()}
@@ -103,11 +105,12 @@ function savePurch(){const lines=readLines('pl').map(l=>({pid:l.pid,qty:l.qty,co
 function delPurch(id){if(!confirm('تحذف فاتورة الشراء؟ المخزون هينقص.'))return;D.purchases=D.purchases.filter(s=>s.id!==id);save();render()}
 function prod(){
  return `<button class="btn" onclick="editProd()">+ صنف جديد</button>${search('دور بالاسم أو الكود أو الماركة أو العربية')}`+D.products.filter(p=>!q||[p.name,p.code,p.brand,p.car].join(' ').includes(q)).map(p=>{const s=stock(p);
- return `<div class="card" onclick="editProd('${p.id}')"><div class="row"><b>${esc(p.name)}</b><span class="tag ${s<=0?'d':s<=n(p.min)?'w':''}">${s}</span></div><div class="muted">${esc([p.code,p.brand,p.car].filter(Boolean).join(' • '))}</div><div class="row muted"><span>شراء ${money(p.cost)}</span><span>بيع ${money(p.price)}</span></div></div>`}).join('')}
+ return `<div class="card" onclick="editProd('${p.id}')"><div class="row"><b>${esc(p.name)}</b><span class="tag ${s<=0?'d':s<=n(p.min)?'w':''}">متبقي ${qs(s)} ${U(p)}</span></div><div class="muted">اتباع ${qs(sold(p))} من ${qs(s+sold(p))} ${U(p)}</div><div class="muted">${esc([p.code,p.brand,p.car].filter(Boolean).join(' • '))}</div><div class="row muted"><span>شراء ${money(p.cost)} / ${U(p)}</span><span>بيع ${money(p.price)} / ${U(p)}</span></div></div>`}).join('')}
 function editProd(id){const p=id?find('products',id):{};modal(`<h3>${id?'تعديل صنف':'صنف جديد'}</h3>
- ${[['name','اسم الصنف'],['code','الكود / رقم القطعة'],['brand','الماركة'],['car','موديل العربية'],['cost','سعر الشراء','number'],['price','سعر البيع','number'],['open','رصيد أول المدة','number'],['min','حد الطلب (تنبيه)','number']].map(([k,l,t])=>`<label>${l}</label><input id="f_${k}" ${t?'type="number" inputmode="decimal"':''} value="${esc(p[k]??'')}">`).join('')}
+ <label>وحدة البيع</label><select id="f_unit"><option value="قطعة" ${U(p)==='قطعة'?'selected':''}>قطعة</option><option value="متر" ${U(p)==='متر'?'selected':''}>متر (بيقبل كسور)</option></select>
+ ${[['name','اسم الصنف'],['code','الكود / رقم القطعة'],['brand','الماركة'],['car','موديل العربية'],['cost','سعر الشراء للوحدة','number'],['price','سعر البيع للوحدة','number'],['open','رصيد أول المدة','number'],['min','حد الطلب (تنبيه)','number']].map(([k,l,t])=>`<label>${l}</label><input id="f_${k}" ${t?'type="number" step="any" inputmode="decimal"':''} value="${esc(p[k]??'')}">`).join('')}
  <button class="btn" onclick="saveProd('${id||''}')">حفظ</button>${id?`<button class="btn r" onclick="delProd('${id}')">حذف</button>`:''}<button class="btn s" onclick="modal()">إلغاء</button>`)}
-function saveProd(id){const o={};['name','code','brand','car','cost','price','open','min'].forEach(k=>o[k]=$('#f_'+k).value);if(!o.name)return alert('اكتب الاسم');
+function saveProd(id){const o={};['name','code','brand','car','cost','price','open','min'].forEach(k=>o[k]=$('#f_'+k).value);o.unit=$('#f_unit').value;if(!o.name)return alert('اكتب الاسم');
  if(id)Object.assign(find('products',id),o);else D.products.push({id:uid('P'),...o});save();modal();render()}
 function delProd(id){if(D.sales.concat(D.purchases).some(s=>s.lines.some(l=>l.pid===id)))return alert('الصنف عليه حركة، مينفعش يتحذف');if(!confirm('تحذف؟'))return;D.products=D.products.filter(p=>p.id!==id);save();modal();render()}
 function cust(){return `<button class="btn" onclick="editCust()">+ عميل جديد</button>${search('دور بالاسم أو التليفون')}`+D.customers.filter(c=>!q||(c.name+c.phone).includes(q)).map(c=>{const o=owed(c);
@@ -124,7 +127,7 @@ function more(){return `<div class="card"><b>نسخة احتياطية</b><p cla
  <div class="card"><b>جرد الأصناف (CSV)</b><button class="btn s" onclick="csv()">تصدير</button></div>`}
 function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='juanstore-backup-'+today()+'.json';a.click()}
 function restore(i){const f=i.files[0];if(!f)return;f.text().then(t=>{try{const o=JSON.parse(t);if(!o.products)throw 0;if(!confirm('ده هيمسح البيانات الحالية. كمل؟'))return;D=o;save();render()}catch(e){alert('الملف غلط')}})}
-function csv(){const r=[['code','name','brand','car','cost','price','stock']].concat(D.products.map(p=>[p.code,p.name,p.brand,p.car,p.cost,p.price,stock(p)]));
+function csv(){const r=[['code','name','unit','brand','car','cost','price','stock']].concat(D.products.map(p=>[p.code,p.name,U(p),p.brand,p.car,p.cost,p.price,stock(p)]));
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+r.map(x=>x.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'}));a.download='stock.csv';a.click()}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 render();
