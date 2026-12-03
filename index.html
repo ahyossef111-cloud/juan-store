@@ -124,8 +124,8 @@ function doPay(kind,id){const v=n($('#pa').value),m=$('#pm').value;if(v<=0)retur
 function delSale(id){if(!confirm('تحذف الفاتورة؟ المخزون هيرجع.'))return;D.sales=D.sales.filter(s=>s.id!==id);save();modal();render()}
 function purch(){
  return `<button class="btn" onclick="newPurch()">+ فاتورة شراء جديدة</button>`+D.purchases.slice().reverse().map(s=>{const c=find('suppliers',s.sid)||{name:'—'};return `<div class="card" onclick="delPurch('${s.id}')"><div class="row"><b>${esc(c.name)}</b><span>${money(ptotal(s))}</span></div><div class="muted">${s.date} — ${s.lines.map(l=>l.pool?qs(l.qty/ROLL)+' '+TN[l.pool]:((find('products',l.pid)||{}).name||'')+' ×'+qs(l.qty)).join('، ')}</div><div class="muted">مدفوع ${money(s.paid)} — باقي للمورد ${money(ptotal(s)-n(s.paid))}</div></div>`}).join('')+'<div class="muted">اضغط على فاتورة شراء لحذفها</div>'}
-function newPurch(){modal(`<h3>فاتورة شراء</h3><label>المورد</label><select id="ps"><option value="">—</option>${D.suppliers.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>
- <button class="btn s" onclick="addSupplier()">+ مورد جديد</button><div id="pl"></div><button class="btn s" onclick="addPLine()">+ صنف</button><label>المدفوع</label><input id="pp" type="number" inputmode="decimal" placeholder="فاضي = مدفوع كله">
+function newPurch(){modal(`<h3>فاتورة شراء</h3><label>اسم البائع / المورد</label><input id="ps" list="suplist" value="" autocomplete="off" placeholder="اكتب الاسم"><datalist id="suplist">${D.suppliers.map(c=>`<option value="${esc(c.name)}">`).join('')}</datalist>
+ <div id="pl"></div><button class="btn s" onclick="addPLine()">+ صنف</button><label>المدفوع</label><input id="pp" type="number" inputmode="decimal" placeholder="فاضي = مدفوع كله">
  <button class="btn" onclick="savePurch()">حفظ</button><button class="btn s" onclick="modal()">إلغاء</button>`);addPLine()}
 const PM=['كاش','انستا','محفظة'];
 const KINDS=[['1','لفة ١ منفاخ'],['2','لفة ٢ منفاخ'],['3','لفة فيات'],['b','قطعة شنطة'],['x','صنف تاني (قطع غيار)']];
@@ -141,7 +141,7 @@ function readP(id){return [...document.querySelectorAll('#'+id+' [data-pline]')]
  if('123'.includes(k))return {pool:k,pid:'',qty:q*ROLL,cost:pr/ROLL};return {pid:(d.querySelector('.ps')||{}).value||'',qty:q,cost:pr}}).filter(l=>l.qty>0&&(l.pool||l.pid))}
 function addSupplier(){const nm=prompt('اسم المورد');if(!nm)return;const s={id:uid('V'),name:nm,phone:prompt('تليفون (اختياري)')||''};D.suppliers.push(s);save();$('#ps').innerHTML+=`<option value="${s.id}" selected>${esc(nm)}</option>`;$('#ps').value=s.id}
 function savePurch(){const lines=readP('pl');lines.forEach(l=>{if(l.pool&&l.cost)D.rp[l.pool]=String(Math.round(l.cost*ROLL*100)/100)});if(!lines.length)return alert('ضيف صنف');
- const s={id:uid('B'),date:today(),sid:$('#ps').value,lines};const pv=$('#pp').value;s.paid=pv===''?ptotal(s):n(pv);
+ const nm=$('#ps').value.trim();let sp=nm?D.suppliers.find(x=>x.name===nm):null;if(nm&&!sp){sp={id:uid('V'),name:nm,phone:''};D.suppliers.push(sp)}const s={id:uid('B'),date:today(),sid:sp?sp.id:'',lines};const pv=$('#pp').value;s.paid=pv===''?ptotal(s):n(pv);
  lines.forEach(l=>{const p=find('products',l.pid);if(p&&l.cost)p.cost=l.cost});D.purchases.push(s);save();modal();render()}
 function delPurch(id){if(!confirm('تحذف فاتورة الشراء؟ المخزون هينقص.'))return;D.purchases=D.purchases.filter(s=>s.id!==id);save();render()}
 function prod(){
@@ -176,7 +176,7 @@ function delCust(id){if(D.sales.some(s=>s.cid===id))return alert('العميل �
 function more(){return `<div class="card"><b>نسخة احتياطية</b><p class="muted">البيانات محفوظة على الموبايل ده بس. خد نسخة كل فترة.</p><button class="btn" onclick="backup()">حفظ نسخة احتياطية</button>
  <label class="btn s" style="display:block;text-align:center">استرجاع نسخة<input type="file" accept=".json" style="display:none" onchange="restore(this)"></label></div>
  <div class="card"><b>ديون الموردين</b>${D.suppliers.map(s=>`<div class="row"><span>${esc(s.name)}</span><span>${money(owedS(s))}</span></div>`).join('')||'<div class="muted">مفيش موردين</div>'}</div>
- <div class="card"><div class="muted">إصدار ١٥</div><b>جرد الأصناف (CSV)</b><button class="btn s" onclick="csv()">تصدير</button></div>`}
+ <div class="card"><div class="muted">إصدار ١٦</div><b>جرد الأصناف (CSV)</b><button class="btn s" onclick="csv()">تصدير</button></div>`}
 function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='juanstore-backup-'+today()+'.json';a.click()}
 function restore(i){const f=i.files[0];if(!f)return;f.text().then(t=>{try{const o=JSON.parse(t);if(!o.products)throw 0;if(!confirm('ده هيمسح البيانات الحالية. كمل؟'))return;D=o;save();render()}catch(e){alert('الملف غلط')}})}
 function csv(){const r=[['code','name','unit','brand','car','cost','price','stock','واحد منفاخ','اتنين منفاخ']].concat(D.products.map(p=>[p.code,p.name,U(p),p.brand,p.car,p.cost,p.price,stock(p),p.bt==='1'?stock(p,'1'):'',p.bt==='1'?stock(p,'2'):'']));
