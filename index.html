@@ -8,7 +8,7 @@
 header{background:#1f3a5f;color:#fff;padding:14px 16px;font-weight:700;font-size:18px;position:sticky;top:0;z-index:5}
 main{padding:12px;max-width:720px;margin:auto}
 nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #d5dbe3;display:flex;z-index:6}
-nav button{flex:1;border:0;background:none;padding:10px 2px;font-size:12px;color:#55637a}nav button.on{color:#1f3a5f;font-weight:700;border-top:3px solid #1f3a5f}
+nav button{flex:1;border:0;background:none;padding:8px 0;font-size:10.5px;color:#55637a}nav button.on{color:#1f3a5f;font-weight:700;border-top:3px solid #1f3a5f}
 nav b{display:block;font-size:20px}
 .card{background:#fff;border-radius:12px;padding:12px;margin:8px 0;box-shadow:0 1px 3px #0001}
 .row{display:flex;justify-content:space-between;gap:8px;align-items:center}
@@ -41,21 +41,21 @@ function stock(p){let b=n(p.open);D.purchases.forEach(x=>x.lines.forEach(l=>{if(
 const sold=p=>qf(D.sales.reduce((a,x)=>a+x.lines.reduce((b,l)=>b+(l.pid===p.id?n(l.qty):0),0),0));
 const stotal=s=>s.lines.reduce((a,l)=>a+n(l.qty)*n(l.price),0);
 const ptotal=s=>s.lines.reduce((a,l)=>a+n(l.qty)*n(l.cost),0);
-function owed(c){return D.sales.filter(s=>s.cid===c.id).reduce((a,s)=>a+stotal(s)-n(s.paid),0)}
+function owed(c){return D.sales.filter(s=>s.cid===c.id).reduce((a,s)=>a+stotal(s)-n(s.paid),0)+((D.lea&&D.lea.sells)||[]).filter(s=>s.cid===c.id).reduce((a,s)=>a+n(s.meters)*n(s.ppm)-n(s.paid),0)}
 function owedS(c){return D.purchases.filter(s=>s.sid===c.id).reduce((a,s)=>a+ptotal(s)-n(s.paid),0)}
-const tabs=[['home','🏠','الرئيسية'],['sales','🧾','بيع'],['purch','📦','شراء'],['prod','🔧','الأصناف'],['cust','👤','العملاء'],['more','⚙️','المزيد']];
+const tabs=[['home','🏠','الرئيسية'],['sales','🧾','بيع'],['purch','📦','شراء'],['prod','🔧','الأصناف'],['leather','🧵','الجلد'],['cust','👤','العملاء'],['more','⚙️','المزيد']];
 let tab='home',q='';
 function nav(){$('#nav').innerHTML=tabs.map(t=>`<button class="${t[0]===tab?'on':''}" onclick="go('${t[0]}')"><b>${t[1]}</b>${t[2]}</button>`).join('')}
 function go(t){tab=t;q='';render()}
 function modal(h){$('#md').innerHTML=h?`<div class="modal" onclick="if(event.target==this)modal()"><div class="sheet">${h}</div></div>`:''}
-function render(){nav();$('#hd').textContent='Juan Store — '+tabs.find(t=>t[0]===tab)[2];$('#app').innerHTML=({home,sales,purch,prod,cust,more})[tab]()}
+function render(){nav();$('#hd').textContent='Juan Store — '+tabs.find(t=>t[0]===tab)[2];$('#app').innerHTML=({home,sales,purch,prod,leather,cust,more})[tab]()}
 function search(ph){return `<input placeholder="${ph}" value="${esc(q)}" oninput="q=this.value;render();document.querySelector('input').focus()">`}
 function home(){
- const sv=D.sales.reduce((a,s)=>a+stotal(s),0),sp=D.sales.reduce((a,s)=>a+n(s.paid),0);
+ const sv=D.sales.reduce((a,s)=>a+stotal(s),0)+D.lea.sells.reduce((a,s)=>a+ltot(s),0),sp=D.sales.reduce((a,s)=>a+n(s.paid),0)+D.lea.sells.reduce((a,s)=>a+n(s.paid),0);
  const inv=D.products.reduce((a,p)=>a+Math.max(0,stock(p))*n(p.cost),0);
  const pur=D.purchases.reduce((a,s)=>a+ptotal(s),0);
  const low=D.products.filter(p=>stock(p)<=n(p.min));
- const t=D.sales.filter(s=>s.date===today()).reduce((a,s)=>a+stotal(s),0);
+ const t=D.sales.filter(s=>s.date===today()).reduce((a,s)=>a+stotal(s),0)+D.lea.sells.filter(s=>s.date===today()).reduce((a,s)=>a+ltot(s),0);
  const profit=D.sales.reduce((a,s)=>a+s.lines.reduce((b,l)=>{const p=find('products',l.pid);return b+n(l.qty)*(n(l.price)-n(p&&p.cost))},0),0);
  return `<div class="grid"><div class="stat"><small>مبيعات النهارده</small><div>${money(t)}</div></div><div class="stat"><small>إجمالي المبيعات</small><div>${money(sv)}</div></div>
  <div class="stat"><small>ديون العملاء</small><div>${money(sv-sp)}</div></div><div class="stat"><small>قيمة المخزون</small><div>${money(inv)}</div></div>
@@ -129,6 +129,67 @@ function backup(){const a=document.createElement('a');a.href=URL.createObjectURL
 function restore(i){const f=i.files[0];if(!f)return;f.text().then(t=>{try{const o=JSON.parse(t);if(!o.products)throw 0;if(!confirm('ده هيمسح البيانات الحالية. كمل؟'))return;D=o;save();render()}catch(e){alert('الملف غلط')}})}
 function csv(){const r=[['code','name','unit','brand','car','cost','price','stock']].concat(D.products.map(p=>[p.code,p.name,U(p),p.brand,p.car,p.cost,p.price,stock(p)]));
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+r.map(x=>x.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'}));a.download='stock.csv';a.click()}
+const TY=['واحد منفاخ','اتنين منفاخ'];
+const CARS0=[['سكودا A4',14,3.5],['نيو أوبترا',12,3.5],['نيسان N17',8,3.5],['لانسر بومة',8,3.5],['أوبترا',12,3.5],['نوبيرا',14,3.5],['أفيو',13,3.5],['سبورتاج',14,3.5],['توسان',14,3.5],['هيونداي MD',13,3.5],['كيا سول',14,3.5],['كيا برايد',14,3.5],['كيا سيراتو',14,3.5],['كيا K3',14,3.5],['تويوتا باريس',13,3.75],['تويوتا كورولا',14,3.75],['اسبيرانزا 516',13,3.5],['BMW',14,3.5],['سبيرانزا تيجو',14,3.5],['لانوس',8,3.5]];
+if(!D.lea)D.lea={roll:47,price:{},cars:CARS0.map((c,i)=>({id:'K'+(i+1),name:c[0],total:c[1],door:c[2]})),buys:[],sells:[]};
+const lBought=t=>qf(D.lea.buys.filter(b=>b.type===t).reduce((a,b)=>a+n(b.rolls)*D.lea.roll+n(b.extra),0));
+const lSold=t=>qf(D.lea.sells.filter(s=>s.type===t).reduce((a,s)=>a+n(s.meters),0));
+const lLeft=t=>qf(lBought(t)-lSold(t));
+const ltot=s=>n(s.meters)*n(s.ppm);
+function leather(){
+ const R=D.lea.roll;
+ const cards=TY.map(t=>{const L=lLeft(t),full=Math.floor(qf(L/R)),open=qf(L-full*R);
+  return `<div class="card"><div class="row"><b style="font-size:17px">${t}</b><span class="tag ${L<=0?'d':L<R?'w':''}">متبقي ${qs(L)} م</span></div>
+  <div class="muted">لفات كاملة: ${qs(full)} × ${qs(R)} م</div>
+  <div class="muted">${open>0?`اللفة المفتوحة: باقي ${qs(open)} م من ${qs(R)}`:'مفيش لفة مفتوحة'}</div>
+  <div class="muted">اشتريت ${qs(lBought(t))} م — اتباع ${qs(lSold(t))} م</div></div>`}).join('');
+ const sells=D.lea.sells.slice().reverse().slice(0,30).map(s=>{const c=find('customers',s.cid)||{};const r=ltot(s)-n(s.paid);
+  return `<div class="card" onclick="showLea('${s.id}')"><div class="row"><b>${esc(s.what)} — ${s.type}</b><span>${money(ltot(s))}</span></div><div class="row muted"><span>${s.date} • ${qs(s.meters)} م • ${esc(c.name)}</span>${r>0?`<span class="tag d">باقي ${money(r)}</span>`:''}</div></div>`}).join('');
+ const buys=D.lea.buys.slice().reverse().slice(0,15).map(b=>`<div class="card row" onclick="delLeaBuy('${b.id}')"><span>${b.type}</span><span>${qs(b.rolls)} لفة ${n(b.extra)?'+ '+qs(b.extra)+' م':''} • ${b.date}</span></div>`).join('');
+ return `<div class="grid"><button class="btn" onclick="leaBuy()">+ شراء لفات</button><button class="btn" onclick="leaSell()">+ بيع جلد</button></div>${cards}
+ <button class="btn s" onclick="leaCars()">جدول العربيات والأمتار</button><button class="btn s" onclick="leaPrice()">سعر المتر</button>
+ <h3>آخر المبيعات</h3>${sells||'<div class="muted card">مفيش</div>'}<h3>آخر الشراء (اضغط للحذف)</h3>${buys||'<div class="muted card">مفيش</div>'}`}
+function leaBuy(){modal(`<h3>شراء لفات جلد</h3><label>النوع</label><select id="lb_t">${TY.map(t=>`<option>${t}</option>`).join('')}</select>
+ <label>عدد اللفات (كل لفة ${D.lea.roll} م)</label><input id="lb_r" type="number" step="any" inputmode="decimal" value="1">
+ <label>أمتار زيادة (اختياري)</label><input id="lb_e" type="number" step="any" inputmode="decimal">
+ <button class="btn" onclick="saveLeaBuy()">حفظ</button><button class="btn s" onclick="modal()">إلغاء</button>`)}
+function saveLeaBuy(){const r=n($('#lb_r').value),e=n($('#lb_e').value);if(r<=0&&e<=0)return alert('اكتب عدد اللفات');D.lea.buys.push({id:uid('LB'),date:today(),type:$('#lb_t').value,rolls:r,extra:e});save();modal();render()}
+function delLeaBuy(id){if(!confirm('تحذف الشراء؟ المتبقي هينقص.'))return;D.lea.buys=D.lea.buys.filter(b=>b.id!==id);save();render()}
+function leaPrice(){modal(`<h3>سعر المتر</h3>${TY.map((t,i)=>`<label>${t}</label><input id="lp${i}" type="number" step="any" inputmode="decimal" value="${D.lea.price[t]||''}">`).join('')}
+ <button class="btn" onclick="TY.forEach((t,i)=>D.lea.price[t]=n($('#lp'+i).value));save();modal();render()">حفظ</button><button class="btn s" onclick="modal()">إلغاء</button>`)}
+function leaSell(){modal(`<h3>بيع جلد</h3><label>العميل</label><select id="ls_c">${D.customers.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>
+ <label>النوع</label><select id="ls_t" onchange="leaCalc(1)">${TY.map(t=>`<option>${t}</option>`).join('')}</select>
+ <label>العربية</label><select id="ls_k" onchange="leaCalc()"><option value="">بالمتر (يدوي)</option>${D.lea.cars.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>
+ <label>البيع</label><select id="ls_m" onchange="leaCalc()"><option value="car">العربية كلها</option><option value="1">باب واحد</option><option value="2">بابين</option><option value="3">3 أبواب</option><option value="4">4 أبواب</option></select>
+ <label>الأمتار</label><input id="ls_x" type="number" step="any" inputmode="decimal" oninput="leaTot()">
+ <label>سعر المتر</label><input id="ls_p" type="number" step="any" inputmode="decimal" oninput="leaTot()">
+ <div class="card" id="ls_s"></div><label>المدفوع</label><input id="ls_d" type="number" step="any" inputmode="decimal" placeholder="فاضي = مدفوع كله">
+ <button class="btn" onclick="saveLeaSell()">حفظ البيع</button><button class="btn s" onclick="modal()">إلغاء</button>`);leaCalc(1)}
+function leaCalc(price){const k=find2($('#ls_k').value),m=$('#ls_m').value;if(price||!$('#ls_p').value)$('#ls_p').value=D.lea.price[$('#ls_t').value]||'';
+ if(k)$('#ls_x').value=m==='car'?k.total:qf(k.door*n(m));leaTot()}
+const find2=id=>D.lea.cars.find(c=>c.id===id);
+function leaTot(){const t=$('#ls_t').value,x=n($('#ls_x').value);$('#ls_s').innerHTML=`الإجمالي: <b>${money(x*n($('#ls_p').value))}</b><br><span class="muted">متبقي بعد البيع: ${qs(lLeft(t)-x)} م</span>`}
+function saveLeaSell(){const t=$('#ls_t').value,x=n($('#ls_x').value);if(x<=0)return alert('اكتب الأمتار');
+ if(x>lLeft(t)&&!confirm('الأمتار أكتر من المتبقي ('+qs(lLeft(t))+' م). كمل؟'))return;
+ const k=find2($('#ls_k').value),m=$('#ls_m').value;const what=k?(k.name+' '+(m==='car'?'(كاملة)':'('+m+' باب)')):'بالمتر';
+ const s={id:uid('LS'),date:today(),type:t,cid:$('#ls_c').value,what,meters:x,ppm:n($('#ls_p').value)};const pv=$('#ls_d').value;s.paid=pv===''?ltot(s):n(pv);
+ D.lea.sells.push(s);save();modal();render();showLea(s.id)}
+function showLea(id){const s=D.lea.sells.find(x=>x.id===id),c=find('customers',s.cid)||{};
+ modal(`<div style="text-align:center"><h2 style="margin:4px">Juan Store — جوان ستور</h2></div><div class="row"><b>جلد — ${s.type}</b><span>${s.date}</span></div><div>العميل: ${esc(c.name)} ${esc(c.phone)}</div>
+ <table><tr><td>${esc(s.what)}</td><td>${qs(s.meters)} م</td><td>${money(s.ppm)}</td><td>${money(ltot(s))}</td></tr></table>
+ <h3>الإجمالي: ${money(ltot(s))}</h3><div>المدفوع: ${money(s.paid)} — المتبقي: ${money(ltot(s)-n(s.paid))}</div>
+ <div class="noprint"><button class="btn" onclick="shareLea('${s.id}')">إرسال واتساب</button><button class="btn s" onclick="print()">طباعة / PDF</button>
+ <button class="btn s" onclick="payLea('${s.id}')">تسجيل دفعة</button><button class="btn r" onclick="delLea('${s.id}')">حذف</button><button class="btn s" onclick="modal()">إغلاق</button></div>`)}
+function shareLea(id){const s=D.lea.sells.find(x=>x.id===id),c=find('customers',s.cid)||{};
+ const t=`Juan Store\nجلد ${s.type} - ${s.date}\n${s.what}: ${qs(s.meters)} م × ${money(s.ppm)} = ${money(ltot(s))}\nالمدفوع: ${money(s.paid)}\nالمتبقي: ${money(ltot(s)-n(s.paid))}`;open('https://wa.me/'+(c.phone||'').replace(/\D/g,'')+'?text='+encodeURIComponent(t))}
+function payLea(id){const s=D.lea.sells.find(x=>x.id===id);const v=prompt('المبلغ المدفوع دلوقتي');if(v===null)return;s.paid=n(s.paid)+n(v);save();showLea(id);render()}
+function delLea(id){if(!confirm('تحذف؟ الأمتار هترجع للمخزون.'))return;D.lea.sells=D.lea.sells.filter(x=>x.id!==id);save();modal();render()}
+function leaCars(){modal(`<h3>جدول العربيات</h3><div class="muted">الاسم / أمتار العربية / أمتار الباب</div><div id="lc">${D.lea.cars.map(carRow).join('')}</div>
+ <button class="btn s" onclick="$('#lc').insertAdjacentHTML('beforeend',carRow({name:'',total:'',door:3.5}))">+ عربية</button>
+ <button class="btn" onclick="saveCars()">حفظ</button><button class="btn s" onclick="modal()">إلغاء</button>`)}
+const carRow=c=>`<div class="grid" style="grid-template-columns:2fr 1fr 1fr" data-car="${c.id||''}"><input value="${esc(c.name)}" placeholder="الاسم"><input type="number" step="any" inputmode="decimal" value="${c.total}"><input type="number" step="any" inputmode="decimal" value="${c.door}"></div>`;
+function saveCars(){const rows=[...document.querySelectorAll('#lc [data-car]')].map(r=>{const i=r.querySelectorAll('input');return {id:r.dataset.car||uid('K'),name:i[0].value.trim(),total:n(i[1].value),door:n(i[2].value)}}).filter(c=>c.name);D.lea.cars=rows;save();modal()}
+
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 render();
 </script></body></html>
