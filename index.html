@@ -38,16 +38,19 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const find=(a,id)=>D[a].find(x=>x.id===id);
 const U=p=>(p&&p.unit)||'قطعة';const qf=v=>+(+v).toFixed(3);const qs=v=>qf(v).toLocaleString('ar-EG',{maximumFractionDigits:3});
 const ROLL=47;
-(function(){if(D.leatherSeeded2)return;[['سكودا A4',14,3.5],['نيو أوبترا',12,3.5],['نيسان N17',8,3.5],['لانسر بومة',8,3.5],['أوبترا',12,3.5],['نوبيرا',14,3.5],['أفيو',13,3.5],['سبورتاج',14,3.5],['توسان',14,3.5],['هيونداي MD',13,3.5],['كيا سول',14,3.5],['كيا برايد',14,3.5],['كيا سيراتو',14,3.5],['كيا K3',14,3.5],['تويوتا باريس',13,3.75],['تويوتا كورولا',14,3.75],['اسبيرانزا 516',13,3.5],['BMW',14,3.5],['سبيرانزا تيجو',14,3.5],['لانوس',8,3.5]].forEach(c=>{if(!D.products.some(p=>p.name===c[0]))D.products.push({id:uid('P'),name:c[0],code:'',brand:'جلد',car:c[0],unit:'متر',type:'',cost:'',price:'',open:'0',min:'0',carM:c[1],doorM:c[2]})});D.leatherSeeded2=1;save()})();
+(function(){D.noSeed=D.noSeed||[];[['سكودا A4',14,3.5],['نيو أوبترا',12,3.5],['نيسان N17',8,3.5],['لانسر بومة',8,3.5],['أوبترا',12,3.5],['نوبيرا',14,3.5],['أفيو',13,3.5],['سبورتاج',14,3.5],['توسان',14,3.5],['هيونداي MD',13,3.5],['كيا سول',14,3.5],['كيا برايد',14,3.5],['كيا سيراتو',14,3.5],['كيا K3',14,3.5],['تويوتا باريس',13,3.75],['تويوتا كورولا',14,3.75],['اسبيرانزا 516',13,3.5],['BMW',14,3.5],['سبيرانزا تيجو',14,3.5],['لانوس',8,3.5]].forEach(c=>{if(!D.products.some(p=>p.name===c[0])&&!D.noSeed.includes(c[0]))D.products.push({id:uid('P'),name:c[0],code:'',brand:'جلد',car:c[0],unit:'متر',bt:'1',o1:'0',o2:'0',type:'',cost:'',price:'',open:'0',min:'0',carM:c[1],doorM:c[2]})});save()})();
 
-function stock(p){let b=n(p.open);D.purchases.forEach(x=>x.lines.forEach(l=>{if(l.pid===p.id)b+=n(l.qty)}));D.sales.forEach(x=>x.lines.forEach(l=>{if(l.pid===p.id)b-=n(l.qty)}));return qf(b)}
+const TN={'1':'واحد منفاخ','2':'اتنين منفاخ'};
+(function(){if(D.mig3)return;D.products.forEach(p=>{if(p.carM||p.type){p.bt='1';const k=p.type==='اتنين منفاخ'?'o2':'o1';p.o1=p.o1||'0';p.o2=p.o2||'0';p[k]=p.open||'0';p.open='0';const t=k==='o2'?'2':'1';D.purchases.concat(D.sales).forEach(x=>x.lines.forEach(l=>{if(l.pid===p.id&&!l.t)l.t=t}))}});D.mig3=1;save()})();
+function stock(p,t){let b=t?n(p['o'+t]):n(p.open)+n(p.o1)+n(p.o2);D.purchases.forEach(x=>x.lines.forEach(l=>{if(l.pid===p.id&&(!t||l.t===t))b+=n(l.qty)}));D.sales.forEach(x=>x.lines.forEach(l=>{if(l.pid===p.id&&(!t||l.t===t))b-=n(l.qty)}));return qf(b)}
+const rolls=s=>qs(Math.floor(qf(s/ROLL)))+' لفة '+qs(ROLL)+' م + باقي '+qs(qf(s-Math.floor(qf(s/ROLL))*ROLL))+' م';
 const sold=p=>qf(D.sales.reduce((a,x)=>a+x.lines.reduce((b,l)=>b+(l.pid===p.id?n(l.qty):0),0),0));
 const stotal=s=>s.lines.reduce((a,l)=>a+n(l.qty)*n(l.price),0);
 const ptotal=s=>s.lines.reduce((a,l)=>a+n(l.qty)*n(l.cost),0);
 function owed(c){return D.sales.filter(s=>s.cid===c.id).reduce((a,s)=>a+stotal(s)-n(s.paid),0)}
 function owedS(c){return D.purchases.filter(s=>s.sid===c.id).reduce((a,s)=>a+ptotal(s)-n(s.paid),0)}
 const tabs=[['home','🏠','الرئيسية'],['sales','🧾','بيع'],['purch','📦','شراء'],['prod','🔧','الأصناف'],['cust','👤','العملاء'],['more','⚙️','المزيد']];
-let tab='home',q='';
+let tab=['home','sales','purch','prod','cust','more'].includes((location.hash||'').slice(1))?location.hash.slice(1):'home',q='';
 function nav(){$('#nav').innerHTML=tabs.map(t=>`<button class="${t[0]===tab?'on':''}" onclick="go('${t[0]}')"><b>${t[1]}</b>${t[2]}</button>`).join('')}
 function go(t){tab=t;q='';render()}
 function modal(h){$('#md').innerHTML=h?`<div class="modal" onclick="if(event.target==this)modal()"><div class="sheet">${h}</div></div>`:''}
@@ -69,12 +72,12 @@ function addLine(id,pk,pid='',qty=1,price=''){
  const d=document.createElement('div');d.className='card';d.dataset.line=1;
  d.innerHTML=`<select onchange="pick(this,'${pk}')"><option value="">اختار الصنف</option>${D.products.map(p=>`<option value="${p.id}" ${p.id===pid?'selected':''}>${esc(p.code?p.code+' - ':'')}${esc(p.name)}${p.type?' • '+esc(p.type):''} (${qs(stock(p))} ${U(p)})</option>`).join('')}</select>
  <div class="grid"><div><label>الكمية <b class="lu">${esc(U(find('products',pid)))}</b></label><input type="number" step="any" inputmode="decimal" value="${qty}" class="lq"></div><div><label>السعر للوحدة</label><input type="number" step="any" inputmode="decimal" value="${price}" class="lp"></div></div>
- <div class="lb"></div><button class="btn sm r" onclick="this.parentNode.remove()">حذف</button>`;if(pid)quick(d.querySelector('select'));
+ <div class="ltw"></div><div class="lb"></div><button class="btn sm r" onclick="this.parentNode.remove()">حذف</button>`;if(pid)quick(d.querySelector('select'));
  $('#'+id).appendChild(d)}
 function pick(sel,pk){const p=find('products',sel.value);if(p)sel.parentNode.querySelector('.lp').value=p[pk];sel.parentNode.querySelector('.lu').textContent=U(p);quick(sel)}
-function quick(sel){const p=find('products',sel.value),b=sel.parentNode.querySelector('.lb');if(!b)return;b.innerHTML=p&&p.carM?`<button class="btn s sm" onclick="setQ(this,${n(p.carM)})">عربية كاملة ${qs(p.carM)} م</button> <button class="btn s sm" onclick="setQ(this,${n(p.doorM)})">باب ${qs(p.doorM)} م</button> <button class="btn s sm" onclick="setQ(this,${ROLL})">لفة ${ROLL} م</button>`:(p&&U(p)==='متر'?`<button class="btn s sm" onclick="setQ(this,${ROLL})">لفة ${ROLL} م</button>`:'')}
+function quick(sel){const p=find('products',sel.value),b=sel.parentNode.querySelector('.lb');if(!b)return;const w=sel.parentNode.querySelector('.ltw');if(w)w.innerHTML=p&&p.bt==='1'?'<label>النوع</label><select class="lt">'+['1','2'].map(t=>`<option value="${t}">${TN[t]} (متبقي ${qs(stock(p,t))} م)</option>`).join('')+'</select>':'';b.innerHTML=p&&p.carM?`<button class="btn s sm" onclick="setQ(this,${n(p.carM)})">عربية كاملة ${qs(p.carM)} م</button> <button class="btn s sm" onclick="setQ(this,${n(p.doorM)})">باب ${qs(p.doorM)} م</button> <button class="btn s sm" onclick="setQ(this,${ROLL})">لفة ${ROLL} م</button>`:(p&&U(p)==='متر'?`<button class="btn s sm" onclick="setQ(this,${ROLL})">لفة ${ROLL} م</button>`:'')}
 function setQ(btn,v){btn.parentNode.parentNode.querySelector('.lq').value=v}
-function readLines(id){return [...document.querySelectorAll('#'+id+' [data-line]')].map(d=>({pid:d.querySelector('select').value,qty:n(d.querySelector('.lq').value),price:n(d.querySelector('.lp').value),cost:n(d.querySelector('.lp').value)})).filter(l=>l.pid&&l.qty>0)}
+function readLines(id){return [...document.querySelectorAll('#'+id+' [data-line]')].map(d=>({pid:d.querySelector('select').value,t:(d.querySelector('.lt')||{}).value||'',qty:n(d.querySelector('.lq').value),price:n(d.querySelector('.lp').value),cost:n(d.querySelector('.lp').value)})).filter(l=>l.pid&&l.qty>0)}
 function sales(){
  return `<button class="btn" onclick="newSale()">+ فاتورة بيع جديدة</button>${search('دور برقم الفاتورة أو اسم العميل')}`+
  D.sales.slice().reverse().filter(s=>!q||(s.no+(find('customers',s.cid)||{}).name).includes(q)).map(s=>{const c=find('customers',s.cid)||{};const r=stotal(s)-n(s.paid);
@@ -84,8 +87,8 @@ function newSale(){
  ${lineEditor('sl','',  'price')}<label>المدفوع</label><input id="sp" type="number" inputmode="decimal" placeholder="اتساب فاضي = مدفوع كله">
  <button class="btn" onclick="saveSale()">حفظ الفاتورة</button><button class="btn s" onclick="modal()">إلغاء</button>`);addLine('sl','price')}
 function saveSale(){const lines=readLines('sl');if(!lines.length)return alert('ضيف صنف');
- for(const l of lines){const p=find('products',l.pid);if(stock(p)<l.qty&&!confirm('الكمية أكتر من المخزون ('+stock(p)+') للصنف '+p.name+' ('+U(p)+'). كمل؟'))return}
- const s={id:uid('S'),no:D.sales.length+1,date:today(),cid:$('#sc').value,lines:lines.map(l=>({pid:l.pid,qty:l.qty,price:l.price}))};
+ for(const l of lines){const p=find('products',l.pid);const sk=p.bt==='1'?stock(p,l.t):stock(p);if(sk<l.qty&&!confirm('الكمية أكتر من المخزون ('+sk+') للصنف '+p.name+(l.t?' '+TN[l.t]:'')+' ('+U(p)+'). كمل؟'))return}
+ const s={id:uid('S'),no:D.sales.length+1,date:today(),cid:$('#sc').value,lines:lines.map(l=>({pid:l.pid,t:l.t,qty:l.qty,price:l.price}))};
  const pv=$('#sp').value;s.paid=pv===''?stotal(s):n(pv);D.sales.push(s);save();modal();render();showInv(s.id)}
 function showInv(id){const s=find('sales',id),c=find('customers',s.cid)||{};
  modal(`<div style="text-align:center"><h2 style="margin:4px">Juan Store — جوان ستور</h2></div><div class="row"><b>فاتورة #${s.no}</b><span>${s.date}</span></div><div>العميل: ${esc(c.name)} ${esc(c.phone)}</div>
@@ -104,21 +107,22 @@ function newPurch(){modal(`<h3>فاتورة شراء</h3><label>المورد</la
  <button class="btn s" onclick="addSupplier()">+ مورد جديد</button>${lineEditor('pl','','cost')}<label>المدفوع</label><input id="pp" type="number" inputmode="decimal" placeholder="فاضي = مدفوع كله">
  <button class="btn" onclick="savePurch()">حفظ</button><button class="btn s" onclick="modal()">إلغاء</button>`);addLine('pl','cost')}
 function addSupplier(){const nm=prompt('اسم المورد');if(!nm)return;const s={id:uid('V'),name:nm,phone:prompt('تليفون (اختياري)')||''};D.suppliers.push(s);save();$('#ps').innerHTML+=`<option value="${s.id}" selected>${esc(nm)}</option>`;$('#ps').value=s.id}
-function savePurch(){const lines=readLines('pl').map(l=>({pid:l.pid,qty:l.qty,cost:l.price}));if(!lines.length)return alert('ضيف صنف');
+function savePurch(){const lines=readLines('pl').map(l=>({pid:l.pid,t:l.t,qty:l.qty,cost:l.price}));if(!lines.length)return alert('ضيف صنف');
  const s={id:uid('B'),date:today(),sid:$('#ps').value,lines};const pv=$('#pp').value;s.paid=pv===''?ptotal(s):n(pv);
  lines.forEach(l=>{const p=find('products',l.pid);if(l.cost)p.cost=l.cost});D.purchases.push(s);save();modal();render()}
 function delPurch(id){if(!confirm('تحذف فاتورة الشراء؟ المخزون هينقص.'))return;D.purchases=D.purchases.filter(s=>s.id!==id);save();render()}
 function prod(){
  return `<button class="btn" onclick="editProd()">+ صنف جديد</button>${search('دور بالاسم أو الكود أو الماركة أو العربية')}`+D.products.filter(p=>!q||[p.name,p.code,p.brand,p.car,p.type].join(' ').includes(q)).map(p=>{const s=stock(p);
- return `<div class="card" onclick="editProd('${p.id}')"><div class="row"><b>${esc(p.name)}</b><span class="tag ${s<=0?'d':s<=n(p.min)?'w':''}">متبقي ${qs(s)} ${U(p)}</span></div><div class="muted">اتباع ${qs(sold(p))} من ${qs(s+sold(p))} ${U(p)}</div>${U(p)==='متر'?`<div class="muted">= ${qs(Math.floor(qf(s/ROLL)))} لفة ${qs(ROLL)} م + باقي ${qs(qf(s-Math.floor(qf(s/ROLL))*ROLL))} م</div>`:''}${p.carM?`<div class="muted">العربية ${qs(p.carM)} م • الباب ${qs(p.doorM)} م</div>`:''}<div class="muted">${esc([p.type,p.code,p.brand,p.car].filter(Boolean).join(' • '))}</div><div class="row muted"><span>شراء ${money(p.cost)} / ${U(p)}</span><span>بيع ${money(p.price)} / ${U(p)}</span></div></div>`}).join('')}
+ return `<div class="card" onclick="editProd('${p.id}')"><div class="row"><b>${esc(p.name)}</b><span class="tag ${s<=0?'d':s<=n(p.min)?'w':''}">متبقي ${qs(s)} ${U(p)}</span></div><div class="muted">اتباع ${qs(sold(p))} من ${qs(s+sold(p))} ${U(p)}</div>${p.bt==='1'?['1','2'].map(t=>`<div class="muted"><b>${TN[t]}:</b> متبقي ${qs(stock(p,t))} م = ${rolls(stock(p,t))}</div>`).join(''):U(p)==='متر'?`<div class="muted">= ${rolls(s)}</div>`:''}${p.carM?`<div class="muted">العربية ${qs(p.carM)} م • الباب ${qs(p.doorM)} م</div>`:''}<div class="muted">${esc([p.code,p.brand,p.car].filter(Boolean).join(' • '))}</div><div class="row muted"><span>شراء ${money(p.cost)} / ${U(p)}</span><span>بيع ${money(p.price)} / ${U(p)}</span></div></div>`}).join('')}
 function editProd(id){const p=id?find('products',id):{};modal(`<h3>${id?'تعديل صنف':'صنف جديد'}</h3>
- <label>النوع (جلد)</label><select id="f_type"><option value="">—</option><option value="واحد منفاخ" ${p.type==='واحد منفاخ'?'selected':''}>واحد منفاخ</option><option value="اتنين منفاخ" ${p.type==='اتنين منفاخ'?'selected':''}>اتنين منفاخ</option></select>
+ <label>النوع (جلد): رصيد منفصل لكل نوع؟</label><select id="f_bt" onchange="document.getElementById('bt1').style.display=this.value==='1'?'block':'none'"><option value="">لأ</option><option value="1" ${p.bt==='1'?'selected':''}>أيوه (واحد منفاخ / اتنين منفاخ)</option></select>
+ <div id="bt1" style="display:${p.bt==='1'?'block':'none'}"><label>رصيد أول المدة: واحد منفاخ (متر)</label><input id="f_o1" type="number" step="any" inputmode="decimal" value="${esc(p.o1??'')}"><label>رصيد أول المدة: اتنين منفاخ (متر)</label><input id="f_o2" type="number" step="any" inputmode="decimal" value="${esc(p.o2??'')}"></div>
  <label>وحدة البيع</label><select id="f_unit"><option value="قطعة" ${U(p)==='قطعة'?'selected':''}>قطعة</option><option value="متر" ${U(p)==='متر'?'selected':''}>متر (بيقبل كسور)</option></select>
  ${[['name','اسم الصنف'],['code','الكود / رقم القطعة'],['brand','الماركة'],['car','موديل العربية'],['cost','سعر الشراء للوحدة','number'],['price','سعر البيع للوحدة','number'],['open','رصيد أول المدة','number'],['min','حد الطلب (تنبيه)','number'],['carM','أمتار العربية كلها','number'],['doorM','أمتار الباب الواحد','number']].map(([k,l,t])=>`<label>${l}</label><input id="f_${k}" ${t?'type="number" step="any" inputmode="decimal"':''} value="${esc(p[k]??'')}">`).join('')}
  <button class="btn" onclick="saveProd('${id||''}')">حفظ</button>${id?`<button class="btn r" onclick="delProd('${id}')">حذف</button>`:''}<button class="btn s" onclick="modal()">إلغاء</button>`)}
-function saveProd(id){const o={};['name','code','brand','car','cost','price','open','min','carM','doorM'].forEach(k=>o[k]=$('#f_'+k).value);o.unit=$('#f_unit').value;o.type=$('#f_type').value;if(!o.name)return alert('اكتب الاسم');
+function saveProd(id){const o={};['name','code','brand','car','cost','price','open','min','carM','doorM','o1','o2'].forEach(k=>o[k]=$('#f_'+k).value);o.unit=$('#f_unit').value;o.bt=$('#f_bt').value;if(!o.name)return alert('اكتب الاسم');
  if(id)Object.assign(find('products',id),o);else D.products.push({id:uid('P'),...o});save();modal();render()}
-function delProd(id){if(D.sales.concat(D.purchases).some(s=>s.lines.some(l=>l.pid===id)))return alert('الصنف عليه حركة، مينفعش يتحذف');if(!confirm('تحذف؟'))return;D.products=D.products.filter(p=>p.id!==id);save();modal();render()}
+function delProd(id){if(D.sales.concat(D.purchases).some(s=>s.lines.some(l=>l.pid===id)))return alert('الصنف عليه حركة، مينفعش يتحذف');if(!confirm('تحذف؟'))return;{const pp=find('products',id);if(pp&&pp.carM){D.noSeed=D.noSeed||[];D.noSeed.push(pp.name)}}D.products=D.products.filter(p=>p.id!==id);save();modal();render()}
 function cust(){return `<button class="btn" onclick="editCust()">+ عميل جديد</button>${search('دور بالاسم أو التليفون')}`+D.customers.filter(c=>!q||(c.name+c.phone).includes(q)).map(c=>{const o=owed(c);
  return `<div class="card" onclick="editCust('${c.id}')"><div class="row"><b>${esc(c.name)}</b>${o>0?`<span class="tag d">عليه ${money(o)}</span>`:''}</div><div class="muted">${esc(c.phone)} ${esc(c.car||'')}</div></div>`}).join('')}
 function editCust(id){const c=id?find('customers',id):{};modal(`<h3>${id?'بيانات العميل':'عميل جديد'}</h3>
@@ -130,10 +134,10 @@ function delCust(id){if(D.sales.some(s=>s.cid===id))return alert('العميل �
 function more(){return `<div class="card"><b>نسخة احتياطية</b><p class="muted">البيانات محفوظة على الموبايل ده بس. خد نسخة كل فترة.</p><button class="btn" onclick="backup()">حفظ نسخة احتياطية</button>
  <label class="btn s" style="display:block;text-align:center">استرجاع نسخة<input type="file" accept=".json" style="display:none" onchange="restore(this)"></label></div>
  <div class="card"><b>ديون الموردين</b>${D.suppliers.map(s=>`<div class="row"><span>${esc(s.name)}</span><span>${money(owedS(s))}</span></div>`).join('')||'<div class="muted">مفيش موردين</div>'}</div>
- <div class="card"><b>جرد الأصناف (CSV)</b><button class="btn s" onclick="csv()">تصدير</button></div>`}
+ <div class="card"><div class="muted">إصدار ٧</div><b>جرد الأصناف (CSV)</b><button class="btn s" onclick="csv()">تصدير</button></div>`}
 function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='juanstore-backup-'+today()+'.json';a.click()}
 function restore(i){const f=i.files[0];if(!f)return;f.text().then(t=>{try{const o=JSON.parse(t);if(!o.products)throw 0;if(!confirm('ده هيمسح البيانات الحالية. كمل؟'))return;D=o;save();render()}catch(e){alert('الملف غلط')}})}
-function csv(){const r=[['code','name','type','unit','brand','car','cost','price','stock']].concat(D.products.map(p=>[p.code,p.name,p.type||'',U(p),p.brand,p.car,p.cost,p.price,stock(p)]));
+function csv(){const r=[['code','name','unit','brand','car','cost','price','stock','واحد منفاخ','اتنين منفاخ']].concat(D.products.map(p=>[p.code,p.name,U(p),p.brand,p.car,p.cost,p.price,stock(p),p.bt==='1'?stock(p,'1'):'',p.bt==='1'?stock(p,'2'):'']));
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+r.map(x=>x.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'}));a.download='stock.csv';a.click()}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 render();
