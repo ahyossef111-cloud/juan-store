@@ -72,7 +72,7 @@ let tab=['home','sales','purch','prod','cust','more'].includes((location.hash||'
 function nav(){$('#nav').innerHTML=tabs.map(t=>`<button class="${t[0]===tab?'on':''}" onclick="go('${t[0]}')"><b>${t[1]}</b>${t[2]}</button>`).join('')}
 function go(t){tab=t;q='';render()}
 function modal(h){$('#md').innerHTML=h?`<div class="modal" onclick="if(event.target==this)modal()"><div class="sheet">${h}</div></div>`:''}
-function render(){nav();$('#hd').innerHTML='<img src="'+LOGO+'" alt="Juan Store"><span>'+tabs.find(t=>t[0]===tab)[2]+'</span><button onclick="toggleLock()" style="background:none;border:0;font-size:22px;padding:0 4px">'+(UNL?'🔓':'🔒')+'</button>';$('#app').innerHTML=((OWN.includes(tab)&&!UNL)?lockCard():({home,sales,purch,prod,cust,more})[tab]())+'<div class="cr">Design &amp; Dev. by Eng. Ahmed Yossef</div>'}
+function render(){nav();$('#hd').innerHTML='<img src="'+LOGO+'" alt="Juan Store"><span>'+tabs.find(t=>t[0]===tab)[2]+'</span><button onclick="toggleLock()" style="background:none;border:0;font-size:22px;padding:0 4px">'+(UNL?'🔓':'🔒')+'</button>';$('#app').innerHTML=((OWN.includes(tab)&&!UNL)?lockCard():({home,sales,purch,prod,cust,more})[tab]())+'<div class="cr">Design &amp; Dev. by Eng. Ahmed Yossef - 01001457888</div>'}
 function lockCard(){return `<div class="card" style="text-align:center"><h3>🔒 للمالك بس</h3><p class="muted">${D.pin?'اكتب الرقم السري':'اعمل رقم سري (٤ أرقام على الأقل)'}</p><input id="pinf" type="password" inputmode="numeric" autocomplete="off" style="text-align:center"><button class="btn" onclick="tryPin()">${D.pin?'فتح':'حفظ الرقم'}</button></div>`}
 function tryPin(){const v=$('#pinf').value;if(!D.pin){if(v.length<4)return alert('الرقم لازم يكون ٤ أرقام على الأقل');D.pin=v;save();UNL=true}else if(v===D.pin)UNL=true;else return alert('الرقم غلط');render()}
 function toggleLock(){if(UNL){UNL=false;if(OWN.includes(tab))tab='sales'}else if(!OWN.includes(tab))tab='home';render()}
@@ -145,7 +145,7 @@ function invHTML(s,c){const m=invModel(s),A=v=>money(v);
 <tr><td>3</td><td style="font-size:11px">${m.hasExt?esc(m.extNames):'خدمات إضافية'}</td><td></td><td></td><td>${m.hasExt?A(m.extAmt):''}</td></tr></table>
 <div class="tt"><div class="t"><span>الإجمالي :</span><b>${A(m.total)} ج.م</b></div><div class="p"><span>طريقة الدفع :</span><b>${esc(m.pays)}</b></div></div>
 ${m.rem>0.001?`<div class="rem">المتبقي: <b>${A(m.rem)} ج.م</b></div>`:''}
-<img src="${IMG_F}" style="margin-top:6px" alt=""><div class="ph2"><span dir="ltr" style="unicode-bidi:isolate">${SHOP_PH}</span></div><img src="${IMG_B}" style="margin-top:6px" alt=""><div class="cr">Design &amp; Dev. by Eng. Ahmed Yossef</div></div>`}
+<img src="${IMG_F}" style="margin-top:6px" alt=""><div class="ph2"><span dir="ltr" style="unicode-bidi:isolate">${SHOP_PH}</span></div><img src="${IMG_B}" style="margin-top:6px" alt=""><div class="cr">Design &amp; Dev. by Eng. Ahmed Yossef - 01001457888</div></div>`}
 function showInv(id){const s=find('sales',id),c=find('customers',s.cid)||{};
  modal(invHTML(s,c)+`<div class="noprint"><button class="btn" onclick="shareInv('${s.id}')">إرسال واتساب</button><button class="btn s" onclick="print()">طباعة / PDF</button>
  <button class="btn s" onclick="payMore('${s.id}')">تسجيل دفعة</button><button class="btn r" onclick="delSale('${s.id}')">حذف الفاتورة</button><button class="btn s" onclick="modal()">إغلاق</button></div>`)}
@@ -219,7 +219,7 @@ function delCust(id){if(D.sales.some(s=>s.cid===id))return alert('العميل �
 function more(){return `<div class="card"><b>نسخة احتياطية</b><p class="muted">البيانات محفوظة على الموبايل ده بس. خد نسخة كل فترة.</p><button class="btn" onclick="backup()">حفظ نسخة احتياطية</button>
  <label class="btn s" style="display:block;text-align:center">استرجاع نسخة<input type="file" accept=".json" style="display:none" onchange="restore(this)"></label></div>
  <div class="card"><button class="btn s" onclick="chPin()">تغيير الرقم السري</button></div><div class="card"><button class="btn r" onclick="resetAll()">مسح كل العمليات وتصفير المخزون</button></div><div class="card"><b>ديون الموردين</b>${D.suppliers.map(s=>`<div class="row"><span>${esc(s.name)}</span><span>${money(owedS(s))}</span></div>`).join('')||'<div class="muted">مفيش موردين</div>'}</div>
- <div class="card"><div class="muted">إصدار ٢٤</div><b>جرد الأصناف (CSV)</b><button class="btn s" onclick="csv()">تصدير</button></div>`}
+ <div class="card"><div class="muted">إصدار ٢٥</div><b>جرد الأصناف (CSV)</b><button class="btn s" onclick="csv()">تصدير</button></div>`}
 function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='juanstore-backup-'+today()+'.json';a.click()}
 function restore(i){const f=i.files[0];if(!f)return;f.text().then(t=>{try{const o=JSON.parse(t);if(!o.products)throw 0;if(!confirm('ده هيمسح البيانات الحالية. كمل؟'))return;D=o;save();render()}catch(e){alert('الملف غلط')}})}
 function csv(){const r=[['code','name','unit','brand','car','cost','price','stock','واحد منفاخ','اتنين منفاخ']].concat(D.products.map(p=>[p.code,p.name,U(p),p.brand,p.car,p.cost,p.price,stock(p),p.bt==='1'?stock(p,'1'):'',p.bt==='1'?stock(p,'2'):'']));
