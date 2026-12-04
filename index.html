@@ -146,14 +146,71 @@ function invHTML(s,c){const m=invModel(s),A=v=>money(v);
 <div class="tt"><div class="t"><span>الإجمالي :</span><b>${A(m.total)} ج.م</b></div><div class="p"><span>طريقة الدفع :</span><b>${esc(m.pays)}</b></div></div>
 ${m.rem>0.001?`<div class="rem">المتبقي: <b>${A(m.rem)} ج.م</b></div>`:''}
 <img src="${IMG_F}" style="margin-top:6px" alt=""><div class="ph2"><span dir="ltr" style="unicode-bidi:isolate">${SHOP_PH}</span></div><img src="${IMG_B}" style="margin-top:6px" alt=""><div class="cr">Design &amp; Dev. by Eng. Ahmed Yossef - 01001457888</div></div>`}
+
+function waNum(p){let d=String(p||'').replace(/[٠-٩]/g,x=>'٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace(/[۰-۹]/g,x=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(x)).replace(/\D/g,'');if(!d)return '';if(d.startsWith('00'))d=d.slice(2);else if(d.startsWith('0'))d='20'+d.slice(1);else if(/^1[0125]\d{8}$/.test(d))d='20'+d;return d}
+const ldImg=u=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=u});
+async function invCanvas(s,c){const m=invModel(s),A=v=>money(v)+'';const [h,f,b]=await Promise.all([ldImg(IMG_H),ldImg(IMG_F),ldImg(IMG_B)]);
+ const W=440,hh=W*h.height/h.width,fh=W*f.height/f.width,bh=W*b.height/b.width;const H=Math.ceil(hh+3+36+10+84+10+30+3*38+10+44+(m.rem>0.001?22:6)+6+fh+6+34+6+bh+22);
+ const cv=document.createElement('canvas');cv.width=W*2;cv.height=H*2;const x=cv.getContext('2d');x.scale(2,2);x.fillStyle='#fff';x.fillRect(0,0,W,H);
+ const FN='"Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif';
+ const T=(t,px,y,al,font,col,dir)=>{x.direction=dir||'rtl';x.textAlign=al;x.textBaseline='middle';x.font=font;x.fillStyle=col;x.fillText(String(t),px,y)};
+ const RR=(px,py,w,hh2,r)=>{x.beginPath();x.moveTo(px+r,py);x.arcTo(px+w,py,px+w,py+hh2,r);x.arcTo(px+w,py+hh2,px,py+hh2,r);x.arcTo(px,py+hh2,px,py,r);x.arcTo(px,py,px+w,py,r);x.closePath()};
+ let y=0;x.drawImage(h,0,0,W,hh);y=hh-3;
+ // pill
+ const g=x.createLinearGradient(0,y,0,y+36);g.addColorStop(0,'#e0343c');g.addColorStop(1,'#b9161f');x.save();x.shadowColor='#0003';x.shadowBlur=4;x.shadowOffsetY=2;RR(W-14-158,y,158,36,18);x.fillStyle=g;x.fill();x.restore();
+ T('فاتورة تركيب',W-14-79,y+19,'center','800 19px '+FN,'#fff');
+ const hline=(lab,val,yy,ltr)=>{x.font='600 12px '+FN;const lw=x.measureText(lab).width;T(lab,215,yy,'right','600 12px '+FN,'#555');const ex=215-lw-6;x.font='bold 14px '+FN;const vw=x.measureText(String(val)).width;T(val,ex-2,yy,'right','bold 14px '+FN,'#1b1f3a',ltr?'ltr':'rtl');x.fillStyle='#999';x.fillRect(ex-2-vw-4,yy+9,vw+6,1)};
+ hline('رقم الفاتورة:',s.no,y+10,1);hline('التاريخ:',s.date,y+30,1);
+ y+=36+10;
+ // info box
+ RR(12,y,416,84,16);x.lineWidth=1.3;x.strokeStyle='#7f86a8';x.stroke();x.beginPath();x.moveTo(220,y+10);x.lineTo(220,y+74);x.stroke();
+ const cell=(lab,val,xr,xl,yy,ltr)=>{x.font='600 13px '+FN;const lw=x.measureText(lab).width;T(lab,xr,yy,'right','600 13px '+FN,'#555');const ex=xr-lw-6;T(val,ex-2,yy,'right','800 13px '+FN,'#1b1f3a',ltr?'ltr':'rtl');x.fillStyle='#999';x.fillRect(xl,yy+11,ex-xl,1)};
+ cell('اسم العميل :',c.name||'',414,232,y+26,0);cell('نوع السيارة :',m.cars||'',206,26,y+26,0);cell('رقم الهاتف :',c.phone||'',414,232,y+58,1);cell('الموظف :',s.emp||'',206,26,y+58,0);
+ y+=84+10;
+ // table
+ const tx=12,tw=416,cw=[24,158,78,78,78];const cols=[];let cx=tx+tw;cw.forEach(w=>{cols.push([cx-w,w]);cx-=w});
+ x.save();RR(tx,y,tw,30+3*38,12);x.clip();x.fillStyle='#2a3b7f';x.fillRect(tx,y,tw,30);x.fillStyle='#f1f2fa';x.fillRect(cols[0][0],y+30,cols[0][1],114);
+ x.strokeStyle='#9aa0be';x.lineWidth=1;for(let r=0;r<3;r++){x.beginPath();x.moveTo(tx,y+30+r*38);x.lineTo(tx+tw,y+30+r*38);x.stroke()}
+ for(let k=1;k<5;k++){x.beginPath();x.moveTo(cols[k][0]+cols[k][1],y+30);x.lineTo(cols[k][0]+cols[k][1],y+144);x.stroke()}x.restore();
+ RR(tx,y,tw,144,12);x.lineWidth=1.3;x.strokeStyle='#2a3b7f';x.stroke();
+ ['م','البيان','كام باب','الشنطة','السعر (ج.م)'].forEach((t,k)=>T(t,cols[k][0]+cols[k][1]/2,y+15,'center','700 12px '+FN,'#fff'));
+ const rows=[['1','جوان الأبواب',m.doorLab,m.hasBag?'نعم':'لا',m.hasDoor?A(m.doorAmt):'',0],['2','جوان الشنطة','','',m.hasBag?A(m.bagAmt):'',0],['3',m.hasExt?m.extNames:'خدمات إضافية','','',m.hasExt?A(m.extAmt):'',1]];
+ rows.forEach((r,i)=>{const ry=y+30+i*38+19;r.slice(0,5).forEach((t,k)=>{if(k===1)T(t,cols[1][0]+cols[1][1]-8,ry,'right',(r[5]?'700 11px ':'700 12.5px ')+FN,'#1b1f3a');else T(t,cols[k][0]+cols[k][1]/2,ry,'center','800 12.5px '+FN,'#1b1f3a')})});
+ y+=144+10;
+ // totals
+ RR(W-12-176,y,176,44,22);x.lineWidth=1.3;x.strokeStyle='#7f86a8';x.stroke();RR(12,y,416-176-10,44,22);x.stroke();
+ T('الإجمالي :',W-12-14,y+22,'right','700 14px '+FN,'#1b1f3a');T(A(m.total)+' ج.م',W-12-95,y+22,'right','900 16px '+FN,'#b9161f');x.fillStyle='#999';x.fillRect(W-12-176+16,y+33,70,1);
+ T('طريقة الدفع :',12+230-14,y+22,'right','700 13px '+FN,'#1b1f3a');T(m.pays||'',12+230-100,y+22,'right','800 12.5px '+FN,'#1b1f3a');x.fillStyle='#999';x.fillRect(26,y+33,100,1);
+ y+=44;
+ if(m.rem>0.001){T('المتبقي:',W-16,y+14,'right','700 12px '+FN,'#555');x.font='700 12px '+FN;const lw=x.measureText('المتبقي:').width;T(A(m.rem)+' ج.م',W-16-lw-4,y+14,'right','800 12px '+FN,'#b9161f');y+=22}else y+=6;
+ y+=6;x.drawImage(f,0,y,W,fh);y+=fh+6;
+ T(SHOP_PH,W/2,y+17,'center','900 20px '+FN,'#2a3b7f','ltr');y+=34+6;
+ x.drawImage(b,0,y,W,bh);y+=bh;
+ T('Design & Dev. by Eng. Ahmed Yossef - 01001457888',12,y+11,'left','11px Arial,Helvetica,sans-serif','#3d4a63','ltr');
+ return cv}
+function pdfFromCanvas(cv){const du=cv.toDataURL('image/jpeg',0.92).split(',')[1],bin=atob(du),img=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)img[i]=bin.charCodeAt(i);
+ const PW=595,PH=842,mg=40,iw=PW-2*mg;let ih=iw*cv.height/cv.width,sc=1;if(ih>PH-2*mg){sc=(PH-2*mg)/ih;ih=PH-2*mg}const w2=iw*sc;const ox=(PW-w2)/2,oy=PH-mg-ih;
+ const enc=t=>new TextEncoder().encode(t);const parts=[];const offs=[];let len=0;const push=u=>{parts.push(u);len+=u.length};
+ push(enc('%PDF-1.4\n'));const obj=(n,body)=>{offs[n]=len;push(enc(n+' 0 obj\n'));push(typeof body==='string'?enc(body):body);push(enc('\nendobj\n'))};
+ obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+ obj(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+PW+' '+PH+'] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>');
+ const cs='q '+w2.toFixed(2)+' 0 0 '+ih.toFixed(2)+' '+ox.toFixed(2)+' '+oy.toFixed(2)+' cm /Im0 Do Q';obj(4,'<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream');
+ offs[5]=len;push(enc('5 0 obj\n<< /Type /XObject /Subtype /Image /Width '+cv.width+' /Height '+cv.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+img.length+' >>\nstream\n'));push(img);push(enc('\nendstream\nendobj\n'));
+ const xr=len;let xt='xref\n0 6\n0000000000 65535 f \n';for(let i=1;i<=5;i++)xt+=String(offs[i]).padStart(10,'0')+' 00000 n \n';push(enc(xt+'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF'));
+ return new Blob(parts,{type:'application/pdf'})}
+async function expInv(id,kind){const s=find('sales',id),c=find('customers',s.cid)||{};try{const cv=await invCanvas(s,c);const nm='invoice-'+s.no+(kind==='pdf'?'.pdf':'.png');
+  const blob=kind==='pdf'?pdfFromCanvas(cv):await new Promise(r=>cv.toBlob(r,'image/png'));window.LASTEXP={kind,size:blob.size,name:nm};
+  const file=new File([blob],nm,{type:blob.type});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'فاتورة جوان ستور #'+s.no});return}catch(e){if(e&&e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nm;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}catch(e){alert('حصلت مشكلة في الحفظ. جرب زر الطباعة')}}
 function showInv(id){const s=find('sales',id),c=find('customers',s.cid)||{};
- modal(invHTML(s,c)+`<div class="noprint"><button class="btn" onclick="shareInv('${s.id}')">إرسال واتساب</button><button class="btn s" onclick="print()">طباعة / PDF</button>
+ modal(invHTML(s,c)+`<div class="noprint"><button class="btn" onclick="shareInv('${s.id}')">إرسال واتساب</button><button class="btn s" onclick="expInv('${s.id}','pdf')">حفظ / مشاركة PDF</button><button class="btn s" onclick="expInv('${s.id}','png')">حفظ كصورة</button><button class="btn s" onclick="print()">طباعة</button>
  <button class="btn s" onclick="payMore('${s.id}')">تسجيل دفعة</button><button class="btn r" onclick="delSale('${s.id}')">حذف الفاتورة</button><button class="btn s" onclick="modal()">إغلاق</button></div>`)}
 function shareInv(id){const s=find('sales',id),c=find('customers',s.cid)||{},m=invModel(s);
  const t=`*جوان ستور - فاتورة تركيب*\nرقم الفاتورة: ${s.no}\nالتاريخ: ${s.date}\n`+(c.name?'العميل: '+c.name+'\n':'')+(c.phone?'الهاتف: '+c.phone+'\n':'')+(m.cars?'السيارة: '+m.cars+'\n':'')+(s.emp?'الموظف: '+s.emp+'\n':'')+'\n'
  +(m.hasDoor?'جوان الأبواب'+(m.doorLab?' ('+m.doorLab+')':'')+' = '+money(m.doorAmt)+' ج.م\n':'')+(m.hasBag?'جوان الشنطة = '+money(m.bagAmt)+' ج.م\n':'')+(m.hasExt?m.extNames+' = '+money(m.extAmt)+' ج.م\n':'')
  +`\nالإجمالي: ${money(m.total)} ج.م\nطريقة الدفع: ${m.pays||'-'}`+(m.rem>0.001?`\nالمتبقي: ${money(m.rem)} ج.م`:'')+`\n\n${SHOP_PH}\nمنيا القمح - بجوار هايبر الماسة أمام مصلى العيد`;
- const ph=(c.phone||'').replace(/\D/g,'');open('https://wa.me/'+ph+'?text='+encodeURIComponent(t))}
+ open('https://wa.me/'+waNum(c.phone)+'?text='+encodeURIComponent(t))}
 function payForm(kind,id,rem){modal(`<h3>تسجيل دفعة</h3><div class="muted">الباقي: ${money(rem)}</div><label>المبلغ</label><input id="pa" type="number" inputmode="decimal" value="${rem}"><label>طريقة الدفع</label><select id="pm">${PM.map(m=>`<option>${m}</option>`).join('')}</select><button class="btn" onclick="doPay('${kind}','${id}')">حفظ</button><button class="btn s" onclick="modal()">إلغاء</button>`)}
 function payMore(id){const s=find('sales',id);payForm('s',id,stotal(s)-n(s.paid))}
 function doPay(kind,id){const v=n($('#pa').value),m=$('#pm').value;if(v<=0)return alert('اكتب المبلغ');let list=kind==='s'?[find('sales',id)]:D.sales.filter(x=>x.cid===id);const rem=list.reduce((a,x)=>a+Math.max(0,stotal(x)-n(x.paid)),0);if(v>rem+0.001)return alert('المبلغ أكبر من الباقي');let r=v;list.forEach(x=>{const o=stotal(x)-n(x.paid);if(r>0&&o>0){const k=Math.min(o,r);x.paid=n(x.paid)+k;x.pays=x.pays||[];x.pays.push({d:today(),amt:k,m});r-=k}});save();modal();if(kind==='s')showInv(id);else custView(id);render()}
@@ -219,7 +276,7 @@ function delCust(id){if(D.sales.some(s=>s.cid===id))return alert('العميل �
 function more(){return `<div class="card"><b>نسخة احتياطية</b><p class="muted">البيانات محفوظة على الموبايل ده بس. خد نسخة كل فترة.</p><button class="btn" onclick="backup()">حفظ نسخة احتياطية</button>
  <label class="btn s" style="display:block;text-align:center">استرجاع نسخة<input type="file" accept=".json" style="display:none" onchange="restore(this)"></label></div>
  <div class="card"><button class="btn s" onclick="chPin()">تغيير الرقم السري</button></div><div class="card"><button class="btn r" onclick="resetAll()">مسح كل العمليات وتصفير المخزون</button></div><div class="card"><b>ديون الموردين</b>${D.suppliers.map(s=>`<div class="row"><span>${esc(s.name)}</span><span>${money(owedS(s))}</span></div>`).join('')||'<div class="muted">مفيش موردين</div>'}</div>
- <div class="card"><div class="muted">إصدار ٢٥</div><b>جرد الأصناف (CSV)</b><button class="btn s" onclick="csv()">تصدير</button></div>`}
+ <div class="card"><div class="muted">إصدار ٢٦</div><b>جرد الأصناف (CSV)</b><button class="btn s" onclick="csv()">تصدير</button></div>`}
 function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='juanstore-backup-'+today()+'.json';a.click()}
 function restore(i){const f=i.files[0];if(!f)return;f.text().then(t=>{try{const o=JSON.parse(t);if(!o.products)throw 0;if(!confirm('ده هيمسح البيانات الحالية. كمل؟'))return;D=o;save();render()}catch(e){alert('الملف غلط')}})}
 function csv(){const r=[['code','name','unit','brand','car','cost','price','stock','واحد منفاخ','اتنين منفاخ']].concat(D.products.map(p=>[p.code,p.name,U(p),p.brand,p.car,p.cost,p.price,stock(p),p.bt==='1'?stock(p,'1'):'',p.bt==='1'?stock(p,'2'):'']));
