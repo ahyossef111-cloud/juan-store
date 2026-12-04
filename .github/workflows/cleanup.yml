@@ -1,0 +1,20 @@
+name: cleanup
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: remove stray files
+        run: |
+          git rm -q -f 1-index.html 2-index.html 2-manifest.json 3-manifest.json 3-sw.js 4-icon-192.png 4-sw.js 5-icon-192.png 5-icon-512.png 6-icon-512.png 7-icon-maskable-192.png 8-icon-maskable-512.png || true
+          git rm -q -f -r .github/workflows/.github || true
+          git rm -q -f .github/workflows/cleanup.yml || true
+          git config user.name "cleanup-bot"
+          git config user.email "cleanup-bot@users.noreply.github.com"
+          git commit -m "Remove stray duplicate files" || true
+          git push
