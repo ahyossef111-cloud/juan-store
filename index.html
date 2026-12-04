@@ -135,22 +135,24 @@ function invModel(s){const L=s.lines.map(l=>({l,p:find('products',l.pid)||{}}));
  const sum=a=>a.reduce((t,x)=>t+la(x.l),0);const cars=[...new Set(door.map(x=>cname(x.l)).filter(Boolean))];
  const pays=(s.pays&&s.pays.length)?s.pays.map(p=>p.m+' '+money(p.amt)).join(' + '):(n(s.paid)?money(s.paid):'');
  return {cars:cars.join(' + '),doorLab:door.map(x=>x.l.lab||'').filter(Boolean).join(' + '),hasDoor:door.length>0,doorAmt:sum(door),hasBag:bag.length>0,bagAmt:sum(bag),extNames:ext.map(x=>cname(x.l)).join('، '),extAmt:sum(ext),hasExt:ext.length>0,pays,total:stotal(s),rem:stotal(s)-n(s.paid)}}
+function invRows(m){const both=m.hasDoor&&m.hasBag;
+ const r1={no:'1',name:both?'جوان الأبواب + الشنطة':((m.hasDoor||!m.hasBag)?'جوان الأبواب':'جوان الشنطة'),door:m.hasDoor?(m.doorLab||''):'',bag:m.hasBag?'نعم':'لا',price:(m.hasDoor||m.hasBag)?((m.hasDoor?m.doorAmt:0)+m.bagAmt):'',small:0};
+ const r2={no:'2',name:m.hasExt?m.extNames:'خدمات إضافية',door:'',bag:'',price:m.hasExt?m.extAmt:'',small:m.hasExt?1:0};
+ return [r1,r2]}
 function invHTML(s,c){const m=invModel(s),A=v=>money(v);
  return `<div class="iv"><img src="${IMG_H}" alt="جوان ستور">
 <div class="top"><div class="pill">فاتورة تركيب</div><div class="no">رقم الفاتورة: <b>${s.no}</b><br>التاريخ: <b>${s.date}</b></div></div>
 <div class="inf"><div class="r"><small>اسم العميل :</small><b>${esc(c.name)}</b></div><div><small>نوع السيارة :</small><b>${esc(m.cars)}</b></div><div class="r"><small>رقم الهاتف :</small><b class="ph" dir="ltr" style="unicode-bidi:isolate;text-align:right">${esc(c.phone||'')}</b></div><div><small>الموظف :</small><b>${esc(s.emp||'')}</b></div></div>
 <table><tr><th style="width:24px">م</th><th style="width:38%">البيان</th><th>كام باب</th><th>الشنطة</th><th>السعر (ج.م)</th></tr>
-<tr><td>1</td><td>جوان الأبواب</td><td>${esc(m.doorLab)}</td><td>${m.hasBag?'نعم':'لا'}</td><td>${m.hasDoor?A(m.doorAmt):''}</td></tr>
-<tr><td>2</td><td>جوان الشنطة</td><td></td><td></td><td>${m.hasBag?A(m.bagAmt):''}</td></tr>
-<tr><td>3</td><td style="font-size:11px">${m.hasExt?esc(m.extNames):'خدمات إضافية'}</td><td></td><td></td><td>${m.hasExt?A(m.extAmt):''}</td></tr></table>
+${invRows(m).map(r=>`<tr><td>${r.no}</td><td${r.small?' style="font-size:11px"':''}>${esc(r.name)}</td><td>${esc(r.door)}</td><td>${esc(r.bag)}</td><td>${r.price===''?'':A(r.price)}</td></tr>`).join('')}</table>
 <div class="tt"><div class="t"><span>الإجمالي :</span><b>${A(m.total)} ج.م</b></div><div class="p"><span>طريقة الدفع :</span><b>${esc(m.pays)}</b></div></div>
 ${m.rem>0.001?`<div class="rem">المتبقي: <b>${A(m.rem)} ج.م</b></div>`:''}
 <img src="${IMG_F}" style="margin-top:6px" alt=""><div class="ph2"><span dir="ltr" style="unicode-bidi:isolate">${SHOP_PH}</span></div><img src="${IMG_B}" style="margin-top:6px" alt=""><div class="cr">Design &amp; Dev. by Eng. Ahmed Yossef - 01001457888</div></div>`}
 
 function waNum(p){let d=String(p||'').replace(/[٠-٩]/g,x=>'٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace(/[۰-۹]/g,x=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(x)).replace(/\D/g,'');if(!d)return '';if(d.startsWith('00'))d=d.slice(2);else if(d.startsWith('0'))d='20'+d.slice(1);else if(/^1[0125]\d{8}$/.test(d))d='20'+d;return d}
 const ldImg=u=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=u});
-async function invCanvas(s,c){const m=invModel(s),A=v=>money(v)+'';const [h,f,b]=await Promise.all([ldImg(IMG_H),ldImg(IMG_F),ldImg(IMG_B)]);
- const W=440,hh=W*h.height/h.width,fh=W*f.height/f.width,bh=W*b.height/b.width;const H=Math.ceil(hh+3+36+10+84+10+30+3*38+10+44+(m.rem>0.001?22:6)+6+fh+6+34+6+bh+22);
+async function invCanvas(s,c){const m=invModel(s),A=v=>money(v)+'';const rows=invRows(m).map(r=>[r.no,r.name,r.door,r.bag,r.price===''?'':A(r.price),r.small]),NR=rows.length;const [h,f,b]=await Promise.all([ldImg(IMG_H),ldImg(IMG_F),ldImg(IMG_B)]);
+ const W=440,hh=W*h.height/h.width,fh=W*f.height/f.width,bh=W*b.height/b.width;const H=Math.ceil(hh+3+36+10+84+10+30+NR*38+10+44+(m.rem>0.001?22:6)+6+fh+6+34+6+bh+22);
  const cv=document.createElement('canvas');cv.width=W*2;cv.height=H*2;const x=cv.getContext('2d');x.scale(2,2);x.fillStyle='#fff';x.fillRect(0,0,W,H);
  const FN='"Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif';
  const T=(t,px,y,al,font,col,dir)=>{x.direction=dir||'rtl';x.textAlign=al;x.textBaseline='middle';x.font=font;x.fillStyle=col;x.fillText(String(t),px,y)};
@@ -169,14 +171,13 @@ async function invCanvas(s,c){const m=invModel(s),A=v=>money(v)+'';const [h,f,b]
  y+=84+10;
  // table
  const tx=12,tw=416,cw=[24,158,78,78,78];const cols=[];let cx=tx+tw;cw.forEach(w=>{cols.push([cx-w,w]);cx-=w});
- x.save();RR(tx,y,tw,30+3*38,12);x.clip();x.fillStyle='#2a3b7f';x.fillRect(tx,y,tw,30);x.fillStyle='#f1f2fa';x.fillRect(cols[0][0],y+30,cols[0][1],114);
- x.strokeStyle='#9aa0be';x.lineWidth=1;for(let r=0;r<3;r++){x.beginPath();x.moveTo(tx,y+30+r*38);x.lineTo(tx+tw,y+30+r*38);x.stroke()}
- for(let k=1;k<5;k++){x.beginPath();x.moveTo(cols[k][0]+cols[k][1],y+30);x.lineTo(cols[k][0]+cols[k][1],y+144);x.stroke()}x.restore();
- RR(tx,y,tw,144,12);x.lineWidth=1.3;x.strokeStyle='#2a3b7f';x.stroke();
+ x.save();RR(tx,y,tw,30+NR*38,12);x.clip();x.fillStyle='#2a3b7f';x.fillRect(tx,y,tw,30);x.fillStyle='#f1f2fa';x.fillRect(cols[0][0],y+30,cols[0][1],NR*38);
+ x.strokeStyle='#9aa0be';x.lineWidth=1;for(let r=0;r<NR;r++){x.beginPath();x.moveTo(tx,y+30+r*38);x.lineTo(tx+tw,y+30+r*38);x.stroke()}
+ for(let k=1;k<5;k++){x.beginPath();x.moveTo(cols[k][0]+cols[k][1],y+30);x.lineTo(cols[k][0]+cols[k][1],y+30+NR*38);x.stroke()}x.restore();
+ RR(tx,y,tw,30+NR*38,12);x.lineWidth=1.3;x.strokeStyle='#2a3b7f';x.stroke();
  ['م','البيان','كام باب','الشنطة','السعر (ج.م)'].forEach((t,k)=>T(t,cols[k][0]+cols[k][1]/2,y+15,'center','700 12px '+FN,'#fff'));
- const rows=[['1','جوان الأبواب',m.doorLab,m.hasBag?'نعم':'لا',m.hasDoor?A(m.doorAmt):'',0],['2','جوان الشنطة','','',m.hasBag?A(m.bagAmt):'',0],['3',m.hasExt?m.extNames:'خدمات إضافية','','',m.hasExt?A(m.extAmt):'',1]];
  rows.forEach((r,i)=>{const ry=y+30+i*38+19;r.slice(0,5).forEach((t,k)=>{if(k===1)T(t,cols[1][0]+cols[1][1]-8,ry,'right',(r[5]?'700 11px ':'700 12.5px ')+FN,'#1b1f3a');else T(t,cols[k][0]+cols[k][1]/2,ry,'center','800 12.5px '+FN,'#1b1f3a')})});
- y+=144+10;
+ y+=30+NR*38+10;
  // totals
  RR(W-12-176,y,176,44,22);x.lineWidth=1.3;x.strokeStyle='#7f86a8';x.stroke();RR(12,y,416-176-10,44,22);x.stroke();
  T('الإجمالي :',W-12-14,y+22,'right','700 14px '+FN,'#1b1f3a');T(A(m.total)+' ج.م',W-12-95,y+22,'right','900 16px '+FN,'#b9161f');x.fillStyle='#999';x.fillRect(W-12-176+16,y+33,70,1);
@@ -208,7 +209,7 @@ function showInv(id){const s=find('sales',id),c=find('customers',s.cid)||{};
  <button class="btn s" onclick="payMore('${s.id}')">تسجيل دفعة</button><button class="btn r" onclick="delSale('${s.id}')">حذف الفاتورة</button><button class="btn s" onclick="modal()">إغلاق</button></div>`)}
 function shareInv(id){const s=find('sales',id),c=find('customers',s.cid)||{},m=invModel(s);
  const t=`*جوان ستور - فاتورة تركيب*\nرقم الفاتورة: ${s.no}\nالتاريخ: ${s.date}\n`+(c.name?'العميل: '+c.name+'\n':'')+(c.phone?'الهاتف: '+c.phone+'\n':'')+(m.cars?'السيارة: '+m.cars+'\n':'')+(s.emp?'الموظف: '+s.emp+'\n':'')+'\n'
- +(m.hasDoor?'جوان الأبواب'+(m.doorLab?' ('+m.doorLab+')':'')+' = '+money(m.doorAmt)+' ج.م\n':'')+(m.hasBag?'جوان الشنطة = '+money(m.bagAmt)+' ج.م\n':'')+(m.hasExt?m.extNames+' = '+money(m.extAmt)+' ج.م\n':'')
+ +((m.hasDoor||m.hasBag)?(m.hasDoor?'جوان الأبواب'+(m.doorLab?' ('+m.doorLab+')':'')+(m.hasBag?' + الشنطة':''):'جوان الشنطة')+' = '+money((m.hasDoor?m.doorAmt:0)+m.bagAmt)+' ج.م\n':'')+(m.hasExt?m.extNames+' = '+money(m.extAmt)+' ج.م\n':'')
  +`\nالإجمالي: ${money(m.total)} ج.م\nطريقة الدفع: ${m.pays||'-'}`+(m.rem>0.001?`\nالمتبقي: ${money(m.rem)} ج.م`:'')+`\n\n${SHOP_PH}\nمنيا القمح - بجوار هايبر الماسة أمام مصلى العيد`;
  open('https://wa.me/'+waNum(c.phone)+'?text='+encodeURIComponent(t))}
 function payForm(kind,id,rem){modal(`<h3>تسجيل دفعة</h3><div class="muted">الباقي: ${money(rem)}</div><label>المبلغ</label><input id="pa" type="number" inputmode="decimal" value="${rem}"><label>طريقة الدفع</label><select id="pm">${PM.map(m=>`<option>${m}</option>`).join('')}</select><button class="btn" onclick="doPay('${kind}','${id}')">حفظ</button><button class="btn s" onclick="modal()">إلغاء</button>`)}
@@ -276,7 +277,7 @@ function delCust(id){if(D.sales.some(s=>s.cid===id))return alert('العميل �
 function more(){return `<div class="card"><b>نسخة احتياطية</b><p class="muted">البيانات محفوظة على الموبايل ده بس. خد نسخة كل فترة.</p><button class="btn" onclick="backup()">حفظ نسخة احتياطية</button>
  <label class="btn s" style="display:block;text-align:center">استرجاع نسخة<input type="file" accept=".json" style="display:none" onchange="restore(this)"></label></div>
  <div class="card"><button class="btn s" onclick="chPin()">تغيير الرقم السري</button></div><div class="card"><button class="btn r" onclick="resetAll()">مسح كل العمليات وتصفير المخزون</button></div><div class="card"><b>ديون الموردين</b>${D.suppliers.map(s=>`<div class="row"><span>${esc(s.name)}</span><span>${money(owedS(s))}</span></div>`).join('')||'<div class="muted">مفيش موردين</div>'}</div>
- <div class="card"><div class="muted">إصدار ٢٦</div><b>جرد الأصناف (CSV)</b><button class="btn s" onclick="csv()">تصدير</button></div>`}
+ <div class="card"><div class="muted">إصدار ٢٧</div><b>جرد الأصناف (CSV)</b><button class="btn s" onclick="csv()">تصدير</button></div>`}
 function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='juanstore-backup-'+today()+'.json';a.click()}
 function restore(i){const f=i.files[0];if(!f)return;f.text().then(t=>{try{const o=JSON.parse(t);if(!o.products)throw 0;if(!confirm('ده هيمسح البيانات الحالية. كمل؟'))return;D=o;save();render()}catch(e){alert('الملف غلط')}})}
 function csv(){const r=[['code','name','unit','brand','car','cost','price','stock','واحد منفاخ','اتنين منفاخ']].concat(D.products.map(p=>[p.code,p.name,U(p),p.brand,p.car,p.cost,p.price,stock(p),p.bt==='1'?stock(p,'1'):'',p.bt==='1'?stock(p,'2'):'']));
