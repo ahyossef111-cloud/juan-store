@@ -91,6 +91,7 @@ function addCustQ(){const nm=prompt('اسم العميل');if(!nm)return;const c
 function saveSale(){const lines=readLines('sl');if(!lines.length)return alert('ضيف صنف');if(lines.some(l=>!l.amt)&&!confirm('فيه صنف سعره فاضي. تكمل؟'))return;
  for(const l of lines){const p=find('products',l.pid);const sk=p.bt==='1'?stock(p,l.t):stock(p);if(!p.svc&&sk<l.qty&&!confirm(UNL?'الكمية أكتر من المخزون ('+sk+') للصنف '+p.name+(l.t?' '+TN[l.t]:'')+' ('+U(p)+'). كمل؟':'الكمية أكتر من المخزون المسجل. كمل؟'))return}
  const emp=$('#se').value.trim();if(emp){D.emps=D.emps||[];if(!D.emps.includes(emp))D.emps.push(emp)}const s={id:uid('S'),no:(D.sn=Math.max(n(D.sn),...D.sales.map(x=>n(x.no)))+1),date:today(),cid:$('#sc').value,emp:emp,lines:lines.map(l=>({pid:l.pid,t:l.t,lab:l.lab,car:l.car,qty:l.qty,price:l.price,amt:l.amt}))};
+  bagAuto(s);
  const pv=$('#sp').value;s.paid=pv===''?stotal(s):n(pv);s.pays=s.paid>0?[{d:today(),amt:s.paid,m:$('#spm').value}]:[];D.sales.push(s);save();modal();render();showInv(s.id)}
 const IMG_H=IMGS.h,IMG_F=IMGS.f,IMG_B=IMGS.b;
 function invModel(s){const L=s.lines.map(l=>({l,p:find('products',l.pid)||{}}));const bag=L.filter(x=>x.p.name==='شنطة'),door=L.filter(x=>x.p.bt==='1'),ext=L.filter(x=>x.p.name!=='شنطة'&&x.p.bt!=='1');
@@ -248,7 +249,7 @@ addEventListener('appinstalled',()=>{INST=null;instUI()});
 function more(){return `<div class="card"><b>تثبيت التطبيق على الموبايل</b><p class="muted">لو ثبته على الشاشة هيفتح بضغطة واحدة من غير ما تكتب اللينك.</p><button class="btn" id="instBtn" onclick="doInstall()" style="display:none">تثبيت التطبيق</button><div class="muted" id="instHint"></div></div><div class="card"><b>بيانات الجهاز</b><div class="muted" style="font-size:12px;white-space:pre-line">${esc(devText())}</div><button class="btn s" onclick="shareDev()">ابعت بيانات الجهاز للمالك</button></div><div class="card"><b>نسخة احتياطية</b><p class="muted">البيانات محفوظة على الموبايل ده بس. خد نسخة كل فترة.</p><button class="btn" onclick="backup()">حفظ نسخة احتياطية</button>
  <label class="btn s" style="display:block;text-align:center">استرجاع نسخة<input type="file" accept=".json" style="display:none" onchange="restore(this)"></label></div>
  ${autoCard()}<div class="card"><button class="btn s" onclick="chPin()">تغيير الرقم السري</button><div class="muted" style="font-size:12px">الرقم السري لكل موبايل أو متصفح لوحده، ومحفوظ على الجهاز ده بس.</div></div><div class="card"><button class="btn r" onclick="resetAll()">مسح كل العمليات وتصفير المخزون</button></div><div class="card"><b>ديون الموردين</b>${D.suppliers.map(s=>`<div class="row"><span>${esc(s.name)}</span><span>${money(owedS(s))}</span></div>`).join('')||'<div class="muted">مفيش موردين</div>'}</div>
- <div class="card"><div class="muted">إصدار ٢٩</div><b>جرد الأصناف (CSV)</b><button class="btn s" onclick="csv()">تصدير</button></div>`}
+ <div class="card"><div class="muted">إصدار ٣٠</div><b>جرد الأصناف (CSV)</b><button class="btn s" onclick="csv()">تصدير</button></div>`}
 function devId(){let v=localStorage.getItem('juanstore.dev');if(!v){v='J'+Math.random().toString(36).slice(2,8).toUpperCase();localStorage.setItem('juanstore.dev',v)}return v}
 function devText(){const ua=navigator.userAgent;const m=(ua.match(/Android[^;]*;([^)]+)/)||[])[1]||(/(iPhone|iPad)/.test(ua)?'آيفون/آيباد':'كمبيوتر');const br=/Chrome/.test(ua)?'كروم':/Safari/.test(ua)?'سفاري':/Firefox/.test(ua)?'فايرفوكس':'متصفح تاني';return 'كود الجهاز: '+devId()+'\nالموبايل: '+m.trim()+'\nالمتصفح: '+br+'\nفواتير: '+D.sales.length+'\nأصناف: '+D.products.length+'\nعملاء: '+D.customers.length+'\nآخر نسخة احتياطية: '+(localStorage.getItem('juanstore.bk')||'مفيش')}
 function shareDev(){const n=SHOP_PH.replace(/\D/g,'').replace(/^0/,'20');open('https://wa.me/'+n+'?text='+encodeURIComponent(devText()))}
@@ -261,7 +262,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 DB.autoSnap(D);
 render();
 
-/* ===== إضافات إصدار ٢٩ ===== */
+/* ===== إضافات إصدار ٣٠ ===== */
 function bkBanner(){
   const last=localStorage.getItem('juanstore.bk');
   const days=last?Math.floor((Date.now()-new Date(last).getTime())/864e5):999;
@@ -280,3 +281,13 @@ async function restoreAuto(d){
   D=o;save();render();alert('تم الاسترجاع')
 }
 
+
+/* لو كتبت "شنطة" في بيان الفاتورة (مثال: ٢ باب + شنطة) ومضفتش الشنطة كصنف مستقل، بنخصمها من المخزون لوحدنا */
+function bagAuto(s){
+  const bp=bagP();
+  if(s.lines.some(l=>l.pid===bp.id))return;
+  const ar='٠١٢٣٤٥٦٧٨٩';let q=0;
+  s.lines.forEach(l=>{const t=String(l.lab||'');if(!t.includes('شنط'))return;
+    const m=t.replace(/[٠-٩]/g,c=>ar.indexOf(c)).match(/(\d+)\s*شنط/);q+=m?+m[1]:1});
+  if(q>0)s.lines.push({pid:bp.id,t:'',lab:q+' شنطة (اتخصمت تلقائي)',car:'',qty:q,price:0,amt:0})
+}
