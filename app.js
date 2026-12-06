@@ -83,7 +83,7 @@ function sales(){
  return `<button class="btn" onclick="newSale()">+ فاتورة بيع جديدة</button>${search('دور برقم الفاتورة أو اسم العميل')}`+
  D.sales.slice().reverse().filter(s=>!q||(s.no+(find('customers',s.cid)||{}).name).includes(q)).map(s=>{const c=find('customers',s.cid)||{};const r=stotal(s)-n(s.paid);
  return `<div class="card" onclick="showInv('${s.id}')"><div class="row"><b>#${s.no} — ${esc(c.name)}</b><span>${money(stotal(s))}</span></div><div class="row muted"><span>${s.date}${UNL?' • ربح '+money(profitOf(s)):''}</span>${r>0?`<span class="tag d">باقي ${money(r)}</span>`:'<span class="tag">مدفوعة</span>'}</div></div>`}).join('')}
-function newSale(){
+function newSaleFull(){
  modal(`<h3>فاتورة بيع</h3><label>الموظف</label><input id="se" list="emplist" value="" autocomplete="off" placeholder="اكتب اسم الموظف"><datalist id="emplist">${(D.emps||[]).map(e=>`<option value="${esc(e)}">`).join('')}</datalist><label>العميل</label><select id="sc">${D.customers.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>
  <datalist id="carlist">${D.products.filter(p=>p.bt==='1'&&!p.gen).map(p=>`<option value="${esc(p.name)}">`).join('')}${(D.cars||[]).map(c=>`<option value="${esc(c)}">`).join('')}</datalist><button class="btn s" onclick="addCustQ()">+ عميل جديد</button><div id="sl" oninput="recalc()"></div><button class="btn s" onclick="addLine('sl','price')">+ صنف تاني</button><div class="card" id="stot"></div><label>المدفوع (فاضي = دفع كله)</label><input id="sp" type="number" inputmode="decimal" oninput="recalc()"><label>طريقة الدفع</label><select id="spm">${PM.map(m=>`<option>${m}</option>`).join('')}</select>
  <button class="btn" onclick="saveSale()">حفظ الفاتورة</button><button class="btn s" onclick="modal()">إلغاء</button>`);addLine('sl','price')}
@@ -251,7 +251,7 @@ addEventListener('appinstalled',()=>{INST=null;instUI()});
 function more(){return `<div class="card"><b>تثبيت التطبيق على الموبايل</b><p class="muted">لو ثبته على الشاشة هيفتح بضغطة واحدة من غير ما تكتب اللينك.</p><button class="btn" id="instBtn" onclick="doInstall()" style="display:none">تثبيت التطبيق</button><div class="muted" id="instHint"></div></div><div class="card"><b>بيانات الجهاز</b><div class="muted" style="font-size:12px;white-space:pre-line">${esc(devText())}</div><button class="btn s" onclick="shareDev()">ابعت بيانات الجهاز للمالك</button></div><div class="card"><b>نسخة احتياطية</b><p class="muted">البيانات محفوظة على الموبايل ده بس. خد نسخة كل فترة.</p><button class="btn" onclick="backup()">حفظ نسخة احتياطية</button>
  <label class="btn s" style="display:block;text-align:center">استرجاع نسخة<input type="file" accept=".json" style="display:none" onchange="restore(this)"></label></div>
  ${autoCard()}<div class="card"><button class="btn s" onclick="chPin()">تغيير الرقم السري</button><div class="muted" style="font-size:12px">الرقم السري لكل موبايل أو متصفح لوحده، ومحفوظ على الجهاز ده بس.</div></div><div class="card"><button class="btn r" onclick="resetAll()">مسح كل العمليات وتصفير المخزون</button></div><div class="card"><b>ديون الموردين</b>${D.suppliers.map(s=>`<div class="row"><span>${esc(s.name)}</span><span>${money(owedS(s))}</span></div>`).join('')||'<div class="muted">مفيش موردين</div>'}</div>
- <div class="card"><div class="muted">إصدار ٣١</div><b>جرد الأصناف (CSV)</b><button class="btn s" onclick="csv()">تصدير</button></div>`}
+ <div class="card"><div class="muted">إصدار ٣٢</div><b>جرد الأصناف (CSV)</b><button class="btn s" onclick="csv()">تصدير</button></div>`}
 function devId(){let v=localStorage.getItem('juanstore.dev');if(!v){v='J'+Math.random().toString(36).slice(2,8).toUpperCase();localStorage.setItem('juanstore.dev',v)}return v}
 function devText(){const ua=navigator.userAgent;const m=(ua.match(/Android[^;]*;([^)]+)/)||[])[1]||(/(iPhone|iPad)/.test(ua)?'آيفون/آيباد':'كمبيوتر');const br=/Chrome/.test(ua)?'كروم':/Safari/.test(ua)?'سفاري':/Firefox/.test(ua)?'فايرفوكس':'متصفح تاني';return 'كود الجهاز: '+devId()+'\nالموبايل: '+m.trim()+'\nالمتصفح: '+br+'\nفواتير: '+D.sales.length+'\nأصناف: '+D.products.length+'\nعملاء: '+D.customers.length+'\nآخر نسخة احتياطية: '+(localStorage.getItem('juanstore.bk')||'مفيش')}
 function shareDev(){const n=SHOP_PH.replace(/\D/g,'').replace(/^0/,'20');open('https://wa.me/'+n+'?text='+encodeURIComponent(devText()))}
@@ -264,7 +264,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 DB.autoSnap(D);
 render();
 
-/* ===== إضافات إصدار ٣١ ===== */
+/* ===== إضافات إصدار ٣٢ ===== */
 function bkBanner(){
   const last=localStorage.getItem('juanstore.bk');
   const days=last?Math.floor((Date.now()-new Date(last).getTime())/864e5):999;
@@ -302,3 +302,43 @@ function ltKey(t){const x=_nz(t);if(!x)return '';
 function ltHint(inp){const h=inp.parentNode.querySelector('.lth');if(!h)return;const k=ltKey(inp.value);
   h.textContent=!inp.value.trim()?'':k?('✓ هيتخصم من: '+TN[k]):'⚠ مش مطابق لأي لفة — مش هيتخصم من اللفات (اختار من الاقتراحات)'}
 document.body.insertAdjacentHTML('beforeend','<datalist id="ltlist">'+Object.keys(TN).map(k=>'<option value="'+TN[k]+'">').join('')+'</datalist>');
+
+/* ===== فاتورة بيع مبسطة ===== */
+function newSale(){
+  const cars=D.products.filter(p=>p.bt==='1'&&!p.gen).map(p=>p.name).concat(D.cars||[]);
+  modal(`<h3>فاتورة بيع</h3>
+  <label>العميل</label><select id="sc">${D.customers.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>
+  <button class="btn s" onclick="addCustQ()">+ عميل جديد</button>
+  <label>نوع العربية</label><input id="ssc" list="sscl" autocomplete="off" placeholder="اكتب نوع العربية"><datalist id="sscl">${[...new Set(cars)].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+  <div><label>نوع الجلد</label><input id="ssl" list="ltlist" autocomplete="off" placeholder="اكتب نوع الجلد" oninput="ltHint(this)"><div class="muted lth" style="font-size:12px"></div></div>
+  <div class="grid"><div><label>عدد الأمتار</label><input id="ssm" type="number" step="any" inputmode="decimal"></div><div><label>عدد الأبواب</label><input id="ssn" type="number" inputmode="numeric"></div></div>
+  <label>سعر الأبواب</label><input id="ssd" type="number" step="any" inputmode="decimal" oninput="simpTot()">
+  <div class="grid"><div><label>الشنطة</label><select id="ssb" onchange="simpTot()"><option value="">لا</option><option value="1">نعم</option></select></div><div><label>سعر الشنطة</label><input id="ssp" type="number" step="any" inputmode="decimal" oninput="simpTot()"></div></div>
+  <div class="card" id="sst" style="font-weight:700">الإجمالي: ٠</div>
+  <label>المدفوع (فاضي = دفع كله)</label><input id="sp" type="number" inputmode="decimal">
+  <label>طريقة الدفع</label><select id="spm">${PM.map(m=>`<option>${m}</option>`).join('')}</select>
+  <button class="btn" onclick="saveSimple()">حفظ الفاتورة</button><button class="btn s" onclick="modal()">إلغاء</button>
+  <button class="btn s sm" onclick="newSaleFull()">فاتورة تفصيلية (أصناف تانية)</button>`)
+}
+function simpTot(){const t=n($('#ssd').value)+($('#ssb').value==='1'?n($('#ssp').value):0);$('#sst').textContent='الإجمالي: '+money(t)+' ج.م'}
+function saveSimple(){
+  const car=$('#ssc').value.trim(),lt=$('#ssl').value.trim(),t=ltKey(lt),m=n($('#ssm').value),nd=n($('#ssn').value),dp=n($('#ssd').value),bag=$('#ssb').value==='1',bp=n($('#ssp').value);
+  if(!m&&!dp&&!bag)return alert('اكتب الأمتار والسعر');
+  const lines=[];
+  if(m||dp){
+    const prod=D.products.find(p=>p.bt==='1'&&!p.gen&&p.name===car)||D.products.find(p=>p.bt==='1'&&p.gen)||D.products.find(p=>p.bt==='1');
+    if(!t&&!confirm('نوع الجلد مش مطابق لأي لفة، فمش هيتخصم من اللفات. تكمل؟'))return;
+    if(t&&pool(t)<m&&!confirm(UNL?'الأمتار أكتر من المتاح من '+TN[t]+' ('+qs(pool(t))+' م). كمل؟':'الكمية أكتر من المخزون المسجل. كمل؟'))return;
+    if(!dp&&!confirm('سعر الأبواب فاضي. تكمل؟'))return;
+    lines.push({pid:prod.id,t:t,lt:lt,lab:nd?nd+' باب':'',car:car,qty:m,price:dp,amt:dp});
+  }
+  if(bag){
+    const b=bagP();
+    if(stock(b)<1&&!confirm(UNL?'الشنطة في المخزون ('+qs(stock(b))+'). كمل؟':'الكمية أكتر من المخزون المسجل. كمل؟'))return;
+    if(!bp&&!confirm('سعر الشنطة فاضي. تكمل؟'))return;
+    lines.push({pid:b.id,t:'',lt:'',lab:'شنطة',car:car,qty:1,price:bp,amt:bp});
+  }
+  const s={id:uid('S'),no:(D.sn=Math.max(n(D.sn),...D.sales.map(x=>n(x.no)))+1),date:today(),cid:$('#sc').value,emp:'',lines};
+  const pv=$('#sp').value;s.paid=pv===''?stotal(s):n(pv);s.pays=s.paid>0?[{d:today(),amt:s.paid,m:$('#spm').value}]:[];
+  D.sales.push(s);save();modal();render();showInv(s.id)
+}
