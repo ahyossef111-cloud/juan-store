@@ -69,7 +69,7 @@ function pick(sel,pk){const p=find('products',sel.value),c=sel.parentNode;const 
 function qbtn(l,m,pr){return `<button class="btn s sm" onclick="setQ(this,${m},${pr},'${l}')">${l}</button>`}
 function quick(sel){const p=find('products',sel.value),b=sel.parentNode.querySelector('.lb');if(!b)return;const w=sel.parentNode.querySelector('.ltw');if(w)w.innerHTML=p&&p.bt==='1'?'<label>نوع الجلد (اكتبه)</label><input class="lt" list="ltlist" placeholder="مثال: لفة ١ منفاخ مقاس ١٤" oninput="ltHint(this)"><div class="muted lth" style="font-size:12px"></div>':'';const bw=sel.parentNode.querySelector('.lbw');if(bw)bw.innerHTML=p&&p.bt==='1'?'<div class="grid"><div><label>الشنطة</label><select class="lbag"><option value="">لا</option><option value="1">نعم</option></select></div><div><label>سعر الشنطة (اكتبه)</label><input class="lbp" type="number" step="any" inputmode="decimal"></div></div>':'';
  if(p&&p.bt==='1'){const dm=n(p.doorM)||3.5,cmv=n(p.carM)||14;const dp=n(p.priceDoor),cp=n(p.priceCar);
-  b.innerHTML=[1,2,3,4].map(k=>qbtn(k+' باب',qf(k*dm),dp*k)).join(' ')+` <button class="btn s sm" onclick="bagQ(this)">شنطة</button> <button class="btn s sm" onclick="svcQ(this)">خدمة إضافية</button> `+qbtn('العربية كلها',cmv,cp)}
+  b.innerHTML=`<button class="btn s sm" onclick="svcQ(this)">خدمة إضافية</button>`}
  else b.innerHTML=p&&U(p)==='متر'?qbtn('لفة',ROLL,n(p.price)):''}
 function carIn(inp){const v=inp.value.trim(),c=inp.closest('[data-line]'),sel=c.querySelector('select');const p=D.products.find(x=>x.bt==='1'&&!x.gen&&x.name===v);if(p&&sel.value!==p.id){sel.value=p.id;pick(sel,'price')}}
 function carCh(inp){const v=inp.value.trim();if(!v)return;const c=inp.closest('[data-line]'),sel=c.querySelector('select');if(D.products.some(x=>x.bt==='1'&&!x.gen&&x.name===v))return;const g=D.products.find(x=>x.gen);if(!g)return;sel.value=g.id;pick(sel,'price');inp.value=v;D.cars=D.cars||[];if(!D.cars.includes(v)){D.cars.push(v);save()}}
@@ -101,6 +101,7 @@ function invModel(s){const L=s.lines.map(l=>({l,p:find('products',l.pid)||{}}));
 function invRows(m){const R=[];let k=0;
   if(m.hasDoor)R.push({no:String(++k),name:'جوان الأبواب',door:m.doorLab||'',bag:'',price:m.doorAmt,small:0});
   if(m.hasBag)R.push({no:String(++k),name:'الشنطة',door:'',bag:'نعم',price:m.bagAmt,small:0});
+  else if(m.hasDoor)R.push({no:String(++k),name:'الشنطة',door:'',bag:'—',price:'',small:0});
   if(m.hasExt)R.push({no:String(++k),name:m.extNames,door:'',bag:'',price:m.extAmt,small:1});
   while(R.length<2)R.push({no:String(R.length+1),name:'خدمات إضافية',door:'',bag:'',price:'',small:0});
   return R}
@@ -174,7 +175,7 @@ function showInv(id){const s=find('sales',id),c=find('customers',s.cid)||{};
  <button class="btn s" onclick="payMore('${s.id}')">تسجيل دفعة</button><button class="btn r" onclick="delSale('${s.id}')">حذف الفاتورة</button><button class="btn s" onclick="modal()">إغلاق</button></div>`)}
 function shareInv(id){const s=find('sales',id),c=find('customers',s.cid)||{},m=invModel(s);
  const t=`*جوان ستور - فاتورة تركيب*\nرقم الفاتورة: ${s.no}\nالتاريخ: ${s.date}\n`+(c.name?'العميل: '+c.name+'\n':'')+(c.phone?'الهاتف: '+c.phone+'\n':'')+(m.cars?'السيارة: '+m.cars+'\n':'')+(s.emp?'الموظف: '+s.emp+'\n':'')+'\n'
- +(m.hasDoor?'جوان الأبواب'+(m.doorLab?' ('+m.doorLab+')':'')+' = '+money(m.doorAmt)+' ج.م\n':'')+(m.hasBag?'الشنطة = '+money(m.bagAmt)+' ج.م\n':'')+(m.hasExt?m.extNames+' = '+money(m.extAmt)+' ج.م\n':'')
+ +(m.hasDoor?'جوان الأبواب'+(m.doorLab?' ('+m.doorLab+')':'')+' = '+money(m.doorAmt)+' ج.م\n':'')+(m.hasBag?'الشنطة = '+money(m.bagAmt)+' ج.م\n':(m.hasDoor?'الشنطة: —\n':''))+(m.hasExt?m.extNames+' = '+money(m.extAmt)+' ج.م\n':'')
  +`\nالإجمالي: ${money(m.total)} ج.م\nطريقة الدفع: ${m.pays||'-'}`+(m.rem>0.001?`\nالمتبقي: ${money(m.rem)} ج.م`:'')+`\n\n${SHOP_PH}\nمنيا القمح - بجوار هايبر الماسة أمام مصلى العيد`;
  open('https://wa.me/'+waNum(c.phone)+'?text='+encodeURIComponent(t))}
 function payForm(kind,id,rem){modal(`<h3>تسجيل دفعة</h3><div class="muted">الباقي: ${money(rem)}</div><label>المبلغ</label><input id="pa" type="number" inputmode="decimal" value="${rem}"><label>طريقة الدفع</label><select id="pm">${PM.map(m=>`<option>${m}</option>`).join('')}</select><button class="btn" onclick="doPay('${kind}','${id}')">حفظ</button><button class="btn s" onclick="modal()">إلغاء</button>`)}
@@ -251,7 +252,7 @@ addEventListener('appinstalled',()=>{INST=null;instUI()});
 function more(){return `<div class="card"><b>تثبيت التطبيق على الموبايل</b><p class="muted">لو ثبته على الشاشة هيفتح بضغطة واحدة من غير ما تكتب اللينك.</p><button class="btn" id="instBtn" onclick="doInstall()" style="display:none">تثبيت التطبيق</button><div class="muted" id="instHint"></div></div><div class="card"><b>بيانات الجهاز</b><div class="muted" style="font-size:12px;white-space:pre-line">${esc(devText())}</div><button class="btn s" onclick="shareDev()">ابعت بيانات الجهاز للمالك</button></div><div class="card"><b>نسخة احتياطية</b><p class="muted">البيانات محفوظة على الموبايل ده بس. خد نسخة كل فترة.</p><button class="btn" onclick="backup()">حفظ نسخة احتياطية</button>
  <label class="btn s" style="display:block;text-align:center">استرجاع نسخة<input type="file" accept=".json" style="display:none" onchange="restore(this)"></label></div>
  ${autoCard()}<div class="card"><button class="btn s" onclick="chPin()">تغيير الرقم السري</button><div class="muted" style="font-size:12px">الرقم السري لكل موبايل أو متصفح لوحده، ومحفوظ على الجهاز ده بس.</div></div><div class="card"><button class="btn r" onclick="resetAll()">مسح كل العمليات وتصفير المخزون</button></div><div class="card"><b>ديون الموردين</b>${D.suppliers.map(s=>`<div class="row"><span>${esc(s.name)}</span><span>${money(owedS(s))}</span></div>`).join('')||'<div class="muted">مفيش موردين</div>'}</div>
- <div class="card"><div class="muted">إصدار ٣٢</div><b>جرد الأصناف (CSV)</b><button class="btn s" onclick="csv()">تصدير</button></div>`}
+ <div class="card"><div class="muted">إصدار ٣٣</div><b>جرد الأصناف (CSV)</b><button class="btn s" onclick="csv()">تصدير</button></div>`}
 function devId(){let v=localStorage.getItem('juanstore.dev');if(!v){v='J'+Math.random().toString(36).slice(2,8).toUpperCase();localStorage.setItem('juanstore.dev',v)}return v}
 function devText(){const ua=navigator.userAgent;const m=(ua.match(/Android[^;]*;([^)]+)/)||[])[1]||(/(iPhone|iPad)/.test(ua)?'آيفون/آيباد':'كمبيوتر');const br=/Chrome/.test(ua)?'كروم':/Safari/.test(ua)?'سفاري':/Firefox/.test(ua)?'فايرفوكس':'متصفح تاني';return 'كود الجهاز: '+devId()+'\nالموبايل: '+m.trim()+'\nالمتصفح: '+br+'\nفواتير: '+D.sales.length+'\nأصناف: '+D.products.length+'\nعملاء: '+D.customers.length+'\nآخر نسخة احتياطية: '+(localStorage.getItem('juanstore.bk')||'مفيش')}
 function shareDev(){const n=SHOP_PH.replace(/\D/g,'').replace(/^0/,'20');open('https://wa.me/'+n+'?text='+encodeURIComponent(devText()))}
@@ -285,7 +286,7 @@ async function restoreAuto(d){
 
 
 /* لو كتبت "شنطة" في بيان الفاتورة (مثال: ٢ باب + شنطة) ومضفتش الشنطة كصنف مستقل، بنخصمها من المخزون لوحدنا */
-function bagAuto(s){
+function bagAuto(s){return;
   const bp=bagP();
   if(s.lines.some(l=>l.pid===bp.id))return;
   const ar='٠١٢٣٤٥٦٧٨٩';let q=0;
@@ -311,18 +312,21 @@ function newSale(){
   <button class="btn s" onclick="addCustQ()">+ عميل جديد</button>
   <label>نوع العربية</label><input id="ssc" list="sscl" autocomplete="off" placeholder="اكتب نوع العربية"><datalist id="sscl">${[...new Set(cars)].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
   <div><label>نوع الجلد</label><input id="ssl" list="ltlist" autocomplete="off" placeholder="اكتب نوع الجلد" oninput="ltHint(this)"><div class="muted lth" style="font-size:12px"></div></div>
-  <div class="grid"><div><label>عدد الأمتار</label><input id="ssm" type="number" step="any" inputmode="decimal"></div><div><label>عدد الأبواب</label><input id="ssn" type="number" inputmode="numeric"></div></div>
-  <label>سعر الأبواب</label><input id="ssd" type="number" step="any" inputmode="decimal" oninput="simpTot()">
-  <div class="grid"><div><label>الشنطة</label><select id="ssb" onchange="simpTot()"><option value="">لا</option><option value="1">نعم</option></select></div><div><label>سعر الشنطة</label><input id="ssp" type="number" step="any" inputmode="decimal" oninput="simpTot()"></div></div>
+  <label>عدد الأمتار</label><input id="ssm" type="number" step="any" inputmode="decimal">
+  <label>وصف الأبواب (اكتبه بإيدك)</label><input id="ssn" type="text" autocomplete="off" placeholder="مثال: ٢ باب أمامي">
+  <label>سعر الأبواب (اكتبه)</label><input id="ssd" type="number" step="any" inputmode="decimal" oninput="simpTot()">
+  <label>الشنطة</label><select id="ssb" onchange="bagTog();simpTot()"><option value="">لا</option><option value="1">نعم</option></select>
+  <div id="ssbw" style="display:none"><label>سعر الشنطة (اكتبه)</label><input id="ssp" type="number" step="any" inputmode="decimal" oninput="simpTot()"></div>
   <div class="card" id="sst" style="font-weight:700">الإجمالي: ٠</div>
   <label>المدفوع (فاضي = دفع كله)</label><input id="sp" type="number" inputmode="decimal">
   <label>طريقة الدفع</label><select id="spm">${PM.map(m=>`<option>${m}</option>`).join('')}</select>
   <button class="btn" onclick="saveSimple()">حفظ الفاتورة</button><button class="btn s" onclick="modal()">إلغاء</button>
   <button class="btn s sm" onclick="newSaleFull()">فاتورة تفصيلية (أصناف تانية)</button>`)
 }
+function bagTog(){const w=document.getElementById('ssbw');if(w)w.style.display=$('#ssb').value==='1'?'':'none'}
 function simpTot(){const t=n($('#ssd').value)+($('#ssb').value==='1'?n($('#ssp').value):0);$('#sst').textContent='الإجمالي: '+money(t)+' ج.م'}
 function saveSimple(){
-  const car=$('#ssc').value.trim(),lt=$('#ssl').value.trim(),t=ltKey(lt),m=n($('#ssm').value),nd=n($('#ssn').value),dp=n($('#ssd').value),bag=$('#ssb').value==='1',bp=n($('#ssp').value);
+  const car=$('#ssc').value.trim(),lt=$('#ssl').value.trim(),t=ltKey(lt),m=n($('#ssm').value),nd=$('#ssn').value.trim(),dp=n($('#ssd').value),bag=$('#ssb').value==='1',bp=bag?n($('#ssp').value):0;
   if(!m&&!dp&&!bag)return alert('اكتب الأمتار والسعر');
   const lines=[];
   if(m||dp){
@@ -330,7 +334,7 @@ function saveSimple(){
     if(!t&&!confirm('نوع الجلد مش مطابق لأي لفة، فمش هيتخصم من اللفات. تكمل؟'))return;
     if(t&&pool(t)<m&&!confirm(UNL?'الأمتار أكتر من المتاح من '+TN[t]+' ('+qs(pool(t))+' م). كمل؟':'الكمية أكتر من المخزون المسجل. كمل؟'))return;
     if(!dp&&!confirm('سعر الأبواب فاضي. تكمل؟'))return;
-    lines.push({pid:prod.id,t:t,lt:lt,lab:nd?nd+' باب':'',car:car,qty:m,price:dp,amt:dp});
+    lines.push({pid:prod.id,t:t,lt:lt,lab:nd,car:car,qty:m,price:dp,amt:dp});
   }
   if(bag){
     const b=bagP();
